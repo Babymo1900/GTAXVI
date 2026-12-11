@@ -28,7 +28,7 @@ export default function StageProgress({ campaign, stage, venueCount = 0, placeme
           <li key={item.key} className={current ? "bg-sidebar-accent" : "bg-card"}>
             {reachable ? (
               item.key === "intent" ? (
-                <Link to="/" className="block px-3 py-3 transition-colors hover:bg-sidebar-accent">
+                <Link to="/library" className="block px-3 py-3 transition-colors hover:bg-sidebar-accent">
                   {body}
                 </Link>
               ) : (

@@ -7,7 +7,7 @@ import IntentImport from "@/components/intents/IntentImport";
 import StatStrip from "@/components/dashboard/StatStrip";
 import { useIntents } from "@/hooks/useCampaignData";
 
-export const Route = createFileRoute("/_authed/")({
+export const Route = createFileRoute("/_authed/library")({
   head: () => ({ meta: [{ title: "Buyer intent library — Ground Truth" }] }),
   component: IntentLibrary,
 });

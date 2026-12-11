@@ -99,7 +99,7 @@ function CampaignList() {
               Start from an intent in the library: pick the buyer and their need, then set the market, dates, budget and objective.
             </p>
             <Link
-              to="/"
+              to="/library"
               className="sunset-bleed mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5"
             >
               Open the intent library

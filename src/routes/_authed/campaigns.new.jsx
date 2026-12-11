@@ -21,7 +21,7 @@ function NewCampaign() {
   return (
     <div className="mx-auto max-w-3xl">
       <header className="mb-9">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground">
+        <Link to="/library" className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft className="h-3 w-3" /> Intent library
         </Link>
         <p className="mt-4 label-xs">Stage 01 · The brief</p>

@@ -1,5 +1,5 @@
 export const STAGES = [
-  { key: "intent", label: "Intent", to: "/" },
+  { key: "intent", label: "Intent", to: "/library" },
   { key: "brief", label: "Brief", to: "/campaigns/$campaignId/brief" },
   { key: "map", label: "Map", to: "/campaigns/$campaignId/map" },
   { key: "placements", label: "Placements", to: "/campaigns/$campaignId/placements" },

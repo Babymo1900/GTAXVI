@@ -152,7 +152,7 @@ export default function BriefForm({ intent, campaign }) {
       ) : (
         <div className="rounded-xl border border-dashed border-border px-5 py-4 text-[12px] text-muted-foreground">
           No intent selected.{" "}
-          <Link to="/" className="inline-flex items-center gap-1 font-medium text-primary hover:gap-1.5">
+          <Link to="/library" className="inline-flex items-center gap-1 font-medium text-primary hover:gap-1.5">
             Pick one from the library <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>
