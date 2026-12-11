@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { flightDays, round2 } from "@/lib/pricing";
 import { composeBrief } from "@/lib/brief";
+import { runBriefAgent } from "@/lib/brief-agent";
 
 const BUY_FEE = 0.15;
 const FIXED_PRICE_FORMATS = new Set(["poster", "print", "ooh_display"]);
@@ -244,6 +245,8 @@ export const createCampaign = createServerFn({ method: "POST" })
       budget_total: z.number().positive().max(100000000),
       spend_cap: z.number().min(0).max(100000000).optional(),
       destination_page: z.string().max(300).optional(),
+      brief_file_uri: z.string().max(600).optional(),
+      brief_file_name: z.string().max(200).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -266,6 +269,8 @@ export const createCampaign = createServerFn({ method: "POST" })
       currency: "USD",
       destination_page: data.destination_page || "",
       brief_statement: brief,
+      brief_file_uri: data.brief_file_uri || "",
+      brief_file_name: data.brief_file_name || "",
       flight_days: flightDays(data.start_date, data.end_date),
       status: "brief_approved",
     });
@@ -294,6 +299,8 @@ export const updateCampaign = createServerFn({ method: "POST" })
       budget_total: z.number().positive().max(100000000),
       spend_cap: z.number().min(0).max(100000000).optional(),
       destination_page: z.string().max(300).optional(),
+      brief_file_uri: z.string().max(600).optional(),
+      brief_file_name: z.string().max(200).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -317,9 +324,25 @@ export const updateCampaign = createServerFn({ method: "POST" })
       spend_cap: data.spend_cap ?? data.budget_total,
       destination_page: data.destination_page || "",
       brief_statement: composeBrief(data),
+      brief_file_uri: data.brief_file_uri || "",
+      brief_file_name: data.brief_file_name || "",
       flight_days: flightDays(data.start_date, data.end_date),
       status: campaign.status === "draft" ? "brief_approved" : campaign.status,
     });
+  });
+
+// The webhook the brief screen fires on Next: the saved brief and the .md pack go to the agent.
+export const sendBriefToAgent = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ campaign_id: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const campaign = await base44.entities.Campaign.get(data.campaign_id);
+    if (campaign.created_by_id !== context.user.id && context.user.role !== "admin") {
+      throw Object.assign(new Error("Forbidden"), { status: 403 });
+    }
+
+    return runBriefAgent(base44, campaign);
   });
 
 export const buildPlan = createServerFn({ method: "POST" })

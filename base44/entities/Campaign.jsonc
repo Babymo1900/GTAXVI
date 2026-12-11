@@ -61,6 +61,32 @@
     "brief_statement": {
       "type": "string"
     },
+    "brief_file_uri": {
+      "type": "string"
+    },
+    "brief_file_name": {
+      "type": "string"
+    },
+    "agent_status": {
+      "type": "string",
+      "enum": [
+        "not_sent",
+        "sent",
+        "failed"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "red"
+      ],
+      "default": "not_sent"
+    },
+    "agent_summary": {
+      "type": "string"
+    },
+    "agent_sent_at": {
+      "type": "string"
+    },
     "map_summary": {
       "type": "string"
     },

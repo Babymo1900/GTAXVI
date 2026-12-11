@@ -3,7 +3,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import BriefSection from "@/components/campaign/BriefSection";
-import { createCampaign, updateCampaign } from "@/lib/server-fns";
+import BriefUpload from "@/components/campaign/BriefUpload";
+import { createCampaign, sendBriefToAgent, updateCampaign } from "@/lib/server-fns";
 import { composeBrief } from "@/lib/brief";
 import { STAGE_LABEL, STAGE_TONE } from "@/lib/labels";
 
@@ -34,6 +35,8 @@ function initialForm(campaign, intent) {
     budget: budget ? String(budget) : "",
     spend_cap: cap && cap !== budget ? String(cap) : "",
     destination_page: campaign?.destination_page || "",
+    brief_file_uri: campaign?.brief_file_uri || "",
+    brief_file_name: campaign?.brief_file_name || "",
   };
 }
 
@@ -101,23 +104,31 @@ export default function BriefForm({ intent, campaign }) {
       budget_total: budget,
       spend_cap: Number(String(form.spend_cap).replace(/[^0-9.]/g, "")) || budget,
       destination_page: form.destination_page.trim(),
+      brief_file_uri: form.brief_file_uri || undefined,
+      brief_file_name: form.brief_file_name || undefined,
     };
 
     try {
+      let campaignId = campaign?.id;
+
       if (editing) {
         await updateCampaign({ data: { campaign_id: campaign.id, ...payload } });
         await queryClient.invalidateQueries({ queryKey: ["campaign", campaign.id] });
-        navigate({ to: "/campaigns/$campaignId/map", params: { campaignId: campaign.id } });
       } else {
         const created = await createCampaign({ data: { intent_id: intent?.id, intent_title: intent?.title, ...payload } });
+        campaignId = created.id;
         try {
           window.localStorage.removeItem(draftKey);
         } catch {
           /* nothing to clear */
         }
         await queryClient.invalidateQueries({ queryKey: ["campaigns"] });
-        navigate({ to: "/campaigns/$campaignId/map", params: { campaignId: created.id } });
       }
+
+      // The webhook fires as the brief is saved: the brief and the .md pack go to the
+      // agent, and its read lands on the campaign without holding up the next stage.
+      sendBriefToAgent({ data: { campaign_id: campaignId } });
+      navigate({ to: "/campaigns/$campaignId/map", params: { campaignId } });
     } catch (err) {
       setError(err?.message || "The brief could not be saved. Try again in a moment.");
       setPhase("idle");
@@ -154,6 +165,8 @@ export default function BriefForm({ intent, campaign }) {
           </Link>
         </div>
       )}
+
+      <BriefUpload file={form} onChange={(patch) => setForm((previous) => ({ ...previous, ...patch }))} />
 
       <BriefSection title="Who and what" hint="The audience and the one benefit this campaign pushes.">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -263,7 +276,7 @@ export default function BriefForm({ intent, campaign }) {
           disabled={!ready || phase !== "idle"}
           className="sunset-bleed inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {phase === "saving" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          {phase !== "idle" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           {phase === "saving" ? "Saving the brief" : "Next: Map"}
         </button>
       </div>
