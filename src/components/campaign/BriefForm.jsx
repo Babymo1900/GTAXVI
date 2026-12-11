@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Loader2 } from "lucide-react";
 import BriefSection from "@/components/campaign/BriefSection";
 import BriefUpload from "@/components/campaign/BriefUpload";
 import AddressSearch from "@/components/campaign/AddressSearch";
@@ -231,11 +231,19 @@ export default function BriefForm({ intent, campaign }) {
       </BriefSection>
 
       <div className="flex flex-col gap-3 border-t border-border/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-sm">
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            One screen, one brief: it is saved on the campaign, so you can step out and come back to it.
-          </p>
-          {error ? <p className="mt-2 text-[11px] font-medium text-destructive">{error}</p> : null}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <Link
+            to="/library"
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-foreground/25 px-5 py-2.5 text-[13px] font-medium text-foreground transition-colors hover:border-signal hover:text-signal"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Previous: Intent
+          </Link>
+          <div className="max-w-sm">
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              One screen, one brief: it is saved on the campaign, so you can step out and come back to it.
+            </p>
+            {error ? <p className="mt-2 text-[11px] font-medium text-destructive">{error}</p> : null}
+          </div>
         </div>
         <button
           type="submit"

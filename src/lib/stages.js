@@ -11,6 +11,8 @@ export const stageIndex = (key) => Math.max(STAGES.findIndex((stage) => stage.ke
 
 export const nextStage = (key) => STAGES[stageIndex(key) + 1] || null;
 
+export const prevStage = (key) => STAGES[stageIndex(key) - 1] || null;
+
 export function stageDone(campaign, venueCount = 0, placementCount = 0) {
   return [
     Boolean(campaign.intent_id || campaign.intent_title),
