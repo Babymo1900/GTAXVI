@@ -19,7 +19,7 @@ export default function PlacementRanking({ placements, venues, budget }) {
   return (
     <Panel
       title="Ranked by projected ROI"
-      meta="Fit score, venue traffic and format, weighed against the price of the placement. A projection from what the plan knows, not a promise."
+      meta="Every placement in the plan, ranked by fit score, venue traffic and format against the price. Only approved lines reach the buy list below."
     >
       {plan.length ? (
         <div className="space-y-2.5">
@@ -55,6 +55,11 @@ export default function PlacementRanking({ placements, venues, budget }) {
                   <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] ${MODE_TONE[row.mode]}`}>
                     {MODE_LABEL[row.mode]}
                   </span>
+                  {row.placement.status !== "approved" ? (
+                    <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+                      Needs approval
+                    </span>
+                  ) : null}
                 </p>
               </div>
             </div>
@@ -66,7 +71,7 @@ export default function PlacementRanking({ placements, venues, budget }) {
           </p>
         </div>
       ) : (
-        <p className="py-6 text-center text-[13px] text-muted-foreground">Approve a placement in stage 4 to rank it here.</p>
+        <p className="py-6 text-center text-[13px] text-muted-foreground">Build the map to price the placements, then they rank here.</p>
       )}
     </Panel>
   );

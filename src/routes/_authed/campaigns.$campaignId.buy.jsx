@@ -127,7 +127,7 @@ function CampaignBuy() {
         ))}
       </div>
 
-      <PlacementRanking placements={approved} venues={plan?.venues || []} budget={cap} />
+      <PlacementRanking placements={placements} venues={plan?.venues || []} budget={cap} />
 
       <Panel title="The buy list" meta={`${approved.length} approved placements · a bid is not a booking`} bodyClassName="py-0">
         <BuyTable placements={approved} onChange={changeStatus} busyId={busyId} />
