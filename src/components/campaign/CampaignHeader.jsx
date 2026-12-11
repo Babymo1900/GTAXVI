@@ -14,8 +14,8 @@ const TABS = [
   { label: "Bid sheet", to: "/campaigns/$campaignId/bids" },
 ];
 
-const tabClass = "border-b-2 border-transparent px-1 pb-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground";
-const tabActiveClass = "border-b-2 border-foreground px-1 pb-2 text-[13px] font-medium text-foreground";
+const tabClass =
+  "border-b-2 border-transparent px-1 pb-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:border-foreground data-[status=active]:text-foreground";
 
 export default function CampaignHeader({ campaign }) {
   const meta = [
@@ -58,7 +58,6 @@ export default function CampaignHeader({ campaign }) {
             params={{ campaignId: campaign.id }}
             activeOptions={{ exact: tab.exact }}
             className={tabClass}
-            activeProps={{ className: tabActiveClass }}
           >
             {tab.label}
           </Link>

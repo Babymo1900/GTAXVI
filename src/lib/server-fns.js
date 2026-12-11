@@ -97,7 +97,7 @@ Produce three things.
 
 2. REAL-WORLD PLACES — 6 to 8 physical places in those markets where this person actually spends time: specific venue types with plausible local names (a grocery co-op, a park, a transit stop, a gym, a barbershop, a laundromat, a school gate, a stadium, a church, a farmers market, a coworking space). For each give name, one-word category, city, neighborhood, expected foot traffic (low/medium/high), typical dwell in minutes, why this person is there, and which of your channels it ties to.
 
-3. CHANNEL DECISIONS — 4 to 6 paid channels that fit this goal, budget and market, mixing online and real-world. Include at least one real-world or local channel (OOH, transit, local sponsorships, retail media, local audio, community events) when the budget supports it. For each give: name, platform (e.g. "Meta", "Google Search", "Clear Channel", "Spotify", "local newsletter"), role (awareness/consideration/conversion), a rationale that names the persona and the places, budget share in percent (all shares must sum to exactly 100), bid strategy (cpc/cpm/cpa), realistic bid_low and bid_high in USD for this market and goal, and 2 to 3 concrete bid targets.
+3. CHANNEL DECISIONS — 4 to 6 paid channels that fit this goal, budget and market, mixing online and real-world. Include at least one real-world or local channel (OOH, transit, local sponsorships, retail media, local audio, community events) when the budget supports it. For each give: name, platform (e.g. "Meta", "Google Search", "Clear Channel", "Spotify", "local newsletter"), role (awareness/consideration/conversion), a rationale that names the persona and the places, budget share in percent (all shares must sum to exactly 100), bid strategy (cpc/cpm/cpa), realistic bid_low and bid_high in that strategy's own unit for this market and goal (CPC = cost per click, usually $0.50-$9 locally; CPM = cost per thousand impressions, usually $6-$45; CPA = cost per acquisition, usually $25-$240), and 2 to 3 concrete bid targets.
 
 Each bid target must be something a buyer would actually type into a platform: a keyword with a match type, an audience definition with a radius, a placement or venue, or a geo. Give targeting_type (keyword/audience/placement/geo), match_type ("phrase", "exact", "broad", or "n/a"), demand 1-5 for how contested that inventory is locally, and a short note on why it belongs.
 
@@ -212,6 +212,7 @@ export const buildPlan = createServerFn({ method: "POST" })
       const share = Number(channel.share) || 0;
       const budget = round2((totalBudget * share) / 100);
       const daily = round2(budget / days);
+      const strategy = ["cpc", "cpm", "cpa"].includes(channel.bid_strategy) ? channel.bid_strategy : "cpc";
       const targets = (channel.bids || []).slice(0, 3);
       const rows = targets.map((bid) => {
         const amount = priceBid({
@@ -220,6 +221,7 @@ export const buildPlan = createServerFn({ method: "POST" })
           demand: bid.demand,
           goal: campaign.goal,
           competition,
+          strategy,
         });
         const maxDaily = round2(daily / Math.max(targets.length, 1));
         return {
@@ -245,7 +247,7 @@ export const buildPlan = createServerFn({ method: "POST" })
           share,
           budget,
           daily_budget: daily,
-          bid_strategy: ["cpc", "cpm", "cpa"].includes(channel.bid_strategy) ? channel.bid_strategy : "cpc",
+          bid_strategy: strategy,
           bid_low: Number(channel.bid_low) || 0,
           bid_high: Number(channel.bid_high) || 0,
           bid_price: average,
