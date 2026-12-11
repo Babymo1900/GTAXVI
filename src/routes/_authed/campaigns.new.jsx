@@ -27,8 +27,7 @@ function NewCampaign() {
         <p className="mt-4 label-xs">Stage 02 · The brief</p>
         <h1 className="mt-2 font-display text-[38px] leading-[1.05] tracking-tight">Build the campaign brief</h1>
         <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-muted-foreground">
-          Decide who to reach, which benefit to push and what action to drive. The intent prefills the audience and the benefit; you set the market,
-          dates, budget and objective.
+          Set the market, the flight, the budget and the objective. The intent carries the buyer and the research pack carries the evidence.
         </p>
       </header>
       {intentId && isLoading ? (

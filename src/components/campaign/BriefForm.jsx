@@ -5,7 +5,6 @@ import { ArrowUpRight, Loader2 } from "lucide-react";
 import BriefSection from "@/components/campaign/BriefSection";
 import BriefUpload from "@/components/campaign/BriefUpload";
 import { createCampaign, sendBriefToAgent, updateCampaign } from "@/lib/server-fns";
-import { composeBrief } from "@/lib/brief";
 import { STAGE_LABEL, STAGE_TONE } from "@/lib/labels";
 
 const OBJECTIVES = [
@@ -74,14 +73,7 @@ export default function BriefForm({ intent, campaign }) {
   const set = (key) => (event) => setForm((previous) => ({ ...previous, [key]: event.target.value }));
 
   const budget = Number(String(form.budget).replace(/[^0-9.]/g, "")) || 0;
-  const ready = Boolean(form.brand.trim() && form.name.trim() && form.audience.trim() && form.benefit.trim() && form.market.trim() && budget > 0);
-  const preview = composeBrief({
-    audience: form.audience || "…",
-    benefit: form.benefit || "…",
-    market: form.market || "…",
-    objective: form.objective,
-    destination_page: form.destination_page,
-  });
+  const ready = Boolean(form.brand.trim() && form.name.trim() && form.market.trim() && budget > 0);
 
   const chosen = intent || (campaign?.intent_title ? { title: campaign.intent_title, persona: campaign.audience } : null);
 
@@ -168,7 +160,7 @@ export default function BriefForm({ intent, campaign }) {
 
       <BriefUpload file={form} onChange={(patch) => setForm((previous) => ({ ...previous, ...patch }))} />
 
-      <BriefSection title="Who and what" hint="The audience and the one benefit this campaign pushes.">
+      <BriefSection title="The campaign" hint="The brand and the name this flight runs under.">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="label-xs">Brand</span>
@@ -179,27 +171,6 @@ export default function BriefForm({ intent, campaign }) {
             <input className={`mt-1.5 ${inputClass}`} placeholder="Home-office heater" value={form.name} onChange={set("name")} />
           </label>
         </div>
-        <label className="block">
-          <span className="label-xs">Audience</span>
-          <input className={`mt-1.5 ${inputClass}`} placeholder="Remote workers comparing home-office heaters" value={form.audience} onChange={set("audience")} />
-        </label>
-        <label className="block">
-          <span className="label-xs">Benefit to push</span>
-          <input className={`mt-1.5 ${inputClass}`} placeholder="Voice control without Wi-Fi" value={form.benefit} onChange={set("benefit")} />
-        </label>
-        <label className="block">
-          <span className="label-xs">Verified product claims</span>
-          <textarea
-            rows={3}
-            className={`mt-1.5 ${areaClass} resize-none`}
-            placeholder="Voice control works without Wi-Fi. No hub and no cloud account required. Works with Alexa and Google, but does not need either."
-            value={form.claims}
-            onChange={set("claims")}
-          />
-        </label>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          “No Wi-Fi”, “no cloud” and “no Alexa” are separate claims. Only the ones you list here may appear in the creative.
-        </p>
       </BriefSection>
 
       <BriefSection title="Where and when" hint="The market, the flight and what the buyer should do next.">
@@ -258,11 +229,6 @@ export default function BriefForm({ intent, campaign }) {
           </label>
         </div>
       </BriefSection>
-
-      <div className="rounded-xl border border-primary/25 bg-primary/5 px-5 py-4">
-        <p className="label-xs text-primary">The brief</p>
-        <p className="mt-1.5 text-[14px] leading-relaxed text-foreground">{preview}</p>
-      </div>
 
       <div className="flex flex-col gap-3 border-t border-border/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-sm">
