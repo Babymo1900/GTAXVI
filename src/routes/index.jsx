@@ -1,19 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useAuth } from "@/lib/AuthContext";
-import LandingNav from "@/components/landing/LandingNav";
-import LandingHero from "@/components/landing/LandingHero";
-import LandingStages from "@/components/landing/LandingStages";
-import LandingRules from "@/components/landing/LandingRules";
-import LandingFooter from "@/components/landing/LandingFooter";
+import { GtaLanding } from "@/components/gta/GtaXvi";
+
+const links = {
+  home: "/",
+  standby: "/standby",
+  widget: "/widget",
+  login: "/login?returnTo=%2Flibrary",
+};
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Ground Truth — plan physical media where the buyer already is" },
+      { title: "GTA XVI — Agentic OOH network" },
       {
         name: "description",
         content:
-          "Ground Truth turns buyer intent into real venues, buyable placements and a bid sheet you can defend — six stages from prompt to booked screen.",
+          "GTA XVI — Gear To AdTECH x Velocity Infinity. Autonomous out-of-home campaign funnels at street speed.",
       },
     ],
   }),
@@ -21,18 +23,5 @@ export const Route = createFileRoute("/")({
 });
 
 function LandingPage() {
-  const { isAuthenticated, isLoadingAuth } = useAuth();
-  const signedIn = !isLoadingAuth && isAuthenticated;
-
-  return (
-    <div className="min-h-screen bg-background">
-      <LandingNav />
-      <main>
-        <LandingHero signedIn={signedIn} />
-        <LandingStages />
-        <LandingRules />
-      </main>
-      <LandingFooter signedIn={signedIn} />
-    </div>
-  );
+  return <GtaLanding links={links} />;
 }

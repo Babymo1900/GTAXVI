@@ -13,6 +13,10 @@ export default {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+  			night: "hsl(265 62% 6% / <alpha-value>)",
+  			neon: "hsl(336 100% 58% / <alpha-value>)",
+  			sunset: "hsl(29 100% 50% / <alpha-value>)",
+  			aqua: "hsl(184 100% 50% / <alpha-value>)",
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {
