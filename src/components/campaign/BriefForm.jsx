@@ -155,7 +155,7 @@ export default function BriefForm({ intent, campaign }) {
         </div>
       )}
 
-      <BriefSection index="01" title="Who and what" hint="The audience and the one benefit this campaign pushes.">
+      <BriefSection title="Who and what" hint="The audience and the one benefit this campaign pushes.">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="label-xs">Brand</span>
@@ -189,7 +189,7 @@ export default function BriefForm({ intent, campaign }) {
         </p>
       </BriefSection>
 
-      <BriefSection index="02" title="Where and when" hint="The market, the flight and what the buyer should do next.">
+      <BriefSection title="Where and when" hint="The market, the flight and what the buyer should do next.">
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="block sm:col-span-1">
             <span className="label-xs">Objective</span>
@@ -227,7 +227,7 @@ export default function BriefForm({ intent, campaign }) {
         </label>
       </BriefSection>
 
-      <BriefSection index="03" title="Money" hint="Working media budget, and the cap the agent may commit.">
+      <BriefSection title="Money" hint="Working media budget, and the cap the agent may commit.">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="label-xs">Budget (USD)</span>
@@ -254,7 +254,7 @@ export default function BriefForm({ intent, campaign }) {
       <div className="flex flex-col gap-3 border-t border-border/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-sm">
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Next: map where this buyer can actually be reached, then match formats, creative and a CTA to each moment.
+            One screen, one brief: it is saved on the campaign, so you can step out and come back to it.
           </p>
           {error ? <p className="mt-2 text-[11px] font-medium text-destructive">{error}</p> : null}
         </div>
@@ -264,7 +264,7 @@ export default function BriefForm({ intent, campaign }) {
           className="sunset-bleed inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {phase === "saving" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          {phase === "saving" ? "Saving the brief" : editing ? "Save and continue" : "Approve the brief"}
+          {phase === "saving" ? "Saving the brief" : "Next: Map"}
         </button>
       </div>
     </form>
