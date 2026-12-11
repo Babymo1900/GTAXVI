@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { nextStage, prevStage } from "@/lib/stages";
 
-export default function StageFooter({ campaignId, stage, hint, blocked = false }) {
+export default function StageFooter({ campaignId, stage, hint, blocked = false, nextLabel }) {
   const next = nextStage(stage);
   const prev = prevStage(stage);
 
@@ -44,7 +44,7 @@ export default function StageFooter({ campaignId, stage, hint, blocked = false }
             params={{ campaignId }}
             className="sunset-bleed inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:gap-3"
           >
-            Next: {next.label} <ArrowRight className="h-3.5 w-3.5" />
+            Next: {nextLabel || next.label} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         )
       ) : (

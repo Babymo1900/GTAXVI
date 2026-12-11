@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { flightDays, round2 } from "@/lib/pricing";
+import { flightDays, money, round2 } from "@/lib/pricing";
 import { composeBrief } from "@/lib/brief";
 import { runBriefAgent } from "@/lib/brief-agent";
 import { locateVenues, renderVenueMap } from "@/lib/venue-map.server";
@@ -505,6 +505,55 @@ export const runBuy = createServerFn({ method: "POST" })
     await base44.entities.Campaign.update(campaign.id, { status: "buying", committed_spend: committed });
 
     return { ...tally, committed_spend: committed, cap };
+  });
+
+// Stage 05's proposal: approve every line in the ranked plan, then write the purchase proposal.
+export const generateProposal = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ campaign_id: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const campaign = await base44.entities.Campaign.get(data.campaign_id);
+    if (campaign.created_by_id !== context.user.id && context.user.role !== "admin") {
+      throw Object.assign(new Error("Forbidden"), { status: 403 });
+    }
+
+    const placementPage = await base44.entities.Placement.filter({ campaign_id: campaign.id }, { sort: "sort_order", limit: 50 });
+    const placements = items(placementPage).filter((placement) => placement.status !== "rejected");
+    if (!placements.length) {
+      throw Object.assign(new Error("There is no placement in the plan to put in a proposal yet."), { status: 422 });
+    }
+
+    const toApprove = placements.filter((placement) => placement.status !== "approved");
+    if (toApprove.length) {
+      await base44.entities.Placement.bulkUpdate(toApprove.map((placement) => ({ id: placement.id, status: "approved" })));
+    }
+
+    const mediaTotal = round2(placements.reduce((sum, placement) => sum + (Number(placement.cost) || 0), 0));
+    const committedTotal = round2(mediaTotal * (1 + BUY_FEE));
+
+    const proposalText = [
+      `PURCHASE PROPOSAL — ${campaign.name}`,
+      `${campaign.brand} · ${campaign.market || "market to confirm"}`,
+      `Flight ${campaign.start_date || "TBC"} to ${campaign.end_date || "TBC"} · cap ${money(campaign.spend_cap || campaign.budget_total)}`,
+      "",
+      "LINES",
+      ...placements.map(
+        (placement) =>
+          `- ${placement.venue_name} · ${placement.format} · ${placement.timing || "timing to confirm"} · ${money(Number(placement.cost) || 0, { cents: true })}`,
+      ),
+      "",
+      `Media total ${money(mediaTotal, { cents: true })} · 15% buying fee · committed ${money(committedTotal, { cents: true })}`,
+      "Every line is subject to the venue confirming availability. A bid is not a booking.",
+    ].join("\n");
+
+    await base44.entities.Campaign.update(campaign.id, {
+      proposal_ready: true,
+      proposal_text: proposalText,
+      proposal_generated_at: new Date().toISOString(),
+    });
+
+    return { approved: toApprove.length, committed_total: committedTotal, proposal_text: proposalText };
   });
 
 export const buildReadout = createServerFn({ method: "POST" })

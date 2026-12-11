@@ -99,6 +99,16 @@
     "committed_spend": {
       "type": "number"
     },
+    "proposal_ready": {
+      "type": "boolean",
+      "default": false
+    },
+    "proposal_text": {
+      "type": "string"
+    },
+    "proposal_generated_at": {
+      "type": "string"
+    },
     "readout_summary": {
       "type": "string"
     },

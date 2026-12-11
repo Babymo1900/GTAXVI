@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Play } from "lucide-react";
+import { FileText, Loader2, Play } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BuyTable from "@/components/campaign/BuyTable";
 import PlacementRanking from "@/components/campaign/PlacementRanking";
@@ -11,7 +11,7 @@ import Panel from "@/components/Panel";
 import { useCampaign, usePlan } from "@/hooks/useCampaignData";
 import { BUY_LABEL } from "@/lib/labels";
 import { money, round2 } from "@/lib/pricing";
-import { runBuy } from "@/lib/server-fns";
+import { generateProposal, runBuy } from "@/lib/server-fns";
 
 export const Route = createFileRoute("/_authed/campaigns/$campaignId/buy")({
   head: () => ({ meta: [{ title: "Buy — Ground Truth" }] }),
@@ -29,6 +29,7 @@ function CampaignBuy() {
   const [busyId, setBusyId] = useState(null);
   const [capDraft, setCapDraft] = useState("");
   const [error, setError] = useState("");
+  const [proposing, setProposing] = useState(false);
 
   if (isLoading || !campaign) {
     return (
@@ -48,6 +49,7 @@ function CampaignBuy() {
     tally[key] = (tally[key] || 0) + 1;
     return tally;
   }, {});
+  const proposalTotal = round2(approved.reduce((sum, placement) => sum + (Number(placement.cost) || 0), 0) * 1.15);
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["campaign", campaignId] });
@@ -64,6 +66,19 @@ function CampaignBuy() {
       setError(err?.message || "The buy could not run.");
     } finally {
       setRunning(false);
+    }
+  }
+
+  async function propose() {
+    setProposing(true);
+    setError("");
+    try {
+      await generateProposal({ data: { campaign_id: campaignId } });
+      await refresh();
+    } catch (err) {
+      setError(err?.message || "The proposal could not be generated.");
+    } finally {
+      setProposing(false);
     }
   }
 
@@ -129,6 +144,26 @@ function CampaignBuy() {
 
       <PlacementRanking placements={placements} venues={plan?.venues || []} budget={cap} />
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4">
+        <div className="min-w-0">
+          <p className="label-xs">Purchase proposal</p>
+          <p className="mt-1 max-w-xl text-[12px] leading-relaxed text-muted-foreground">
+            {campaign.proposal_ready
+              ? `Ready to send: ${approved.length} approved lines, ${money(proposalTotal, { cents: true })} including the 15% buying fee.`
+              : "Approves every line in the ranked plan and writes the purchase proposal to send to the seller."}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={propose}
+          disabled={proposing || campaign.proposal_ready || !placements.length}
+          className="sunset-bleed inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {proposing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
+          {proposing ? "Writing the proposal" : campaign.proposal_ready ? "Proposal ready" : "Approve and generate purchase proposal"}
+        </button>
+      </div>
+
       <Panel title="The buy list" meta={`${approved.length} approved placements · a bid is not a booking`} bodyClassName="py-0">
         <BuyTable placements={approved} onChange={changeStatus} busyId={busyId} />
       </Panel>
@@ -174,6 +209,7 @@ function CampaignBuy() {
       <StageFooter
         campaignId={campaignId}
         stage="buy"
+        nextLabel={campaign.proposal_ready ? "Send Proposal" : undefined}
         hint="Confirm what actually ran, then compare it against the objective. Every status you set here is saved on the placement."
       />
     </div>
