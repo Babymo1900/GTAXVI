@@ -26,6 +26,10 @@ export default function BuyTable({ placements, onChange, busyId }) {
               <td className="px-4 py-3">
                 <p className="text-[13px] font-medium text-foreground">{placement.venue_name}</p>
                 <p className="text-[11px] text-muted-foreground">{FORMAT_LABEL[placement.format] || placement.format}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                  Rent for <span className="text-foreground">{placement.timing || "timing to confirm"}</span> · willing to pay{" "}
+                  <span className="num text-foreground">{money(placement.cost, { cents: true })}</span>
+                </p>
               </td>
               <td className="num px-4 py-3 text-[12px] text-foreground">{money(placement.cost, { cents: true })}</td>
               <td className="num px-4 py-3 text-[12px] text-muted-foreground">{placement.fit_score}</td>
