@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { briefPayload, readPack } from "@/lib/brief-agent";
 
 const MAX_EVENTS = 20;
 
@@ -21,38 +22,8 @@ export const Route = createFileRoute("/api/public-routes/brief-events")({
 
         const events = [];
         for (const campaign of campaigns) {
-          let pack_url = "";
-          if (campaign.brief_file_uri) {
-            const signed = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
-              file_uri: campaign.brief_file_uri,
-              expires_in: 900,
-            }).catch(() => null);
-            pack_url = signed?.signed_url || "";
-          }
-
-          events.push({
-            event: "campaign.brief",
-            sent_at: campaign.created_date,
-            brief: {
-              campaign_id: campaign.id,
-              brand: campaign.brand,
-              name: campaign.name,
-              objective: campaign.objective,
-              market: campaign.market,
-              start_date: campaign.start_date,
-              end_date: campaign.end_date,
-              flight_days: campaign.flight_days,
-              budget_total: campaign.budget_total,
-              spend_cap: campaign.spend_cap,
-              currency: campaign.currency || "USD",
-              destination_page: campaign.destination_page,
-              brief_statement: campaign.brief_statement,
-            },
-            research_pack: {
-              file_name: campaign.brief_file_name || "",
-              pack_url,
-            },
-          });
+          const pack = await readPack(base44, campaign.brief_file_uri);
+          events.push(briefPayload(campaign, pack, campaign.created_date));
         }
 
         return Response.json(

@@ -1,21 +1,26 @@
 import { secrets } from "base44:runtime";
 
-async function readPack(base44, fileUri) {
+export async function readPack(base44, fileUri) {
   if (!fileUri) return "";
   const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: fileUri, expires_in: 300 });
   const response = await fetch(signed_url);
   if (!response.ok) return "";
-  return (await response.text()).slice(0, 12000);
+  return (await response.text()).slice(0, 40000);
 }
 
-function briefPayload(campaign, pack, sentAt) {
+export function briefPayload(campaign, pack, sentAt) {
   return {
     event: "campaign.brief",
     sent_at: sentAt,
     brief: {
       campaign_id: campaign.id,
+      intent_id: campaign.intent_id || "",
+      intent_title: campaign.intent_title || "",
       brand: campaign.brand,
       name: campaign.name,
+      audience: campaign.audience || "",
+      benefit: campaign.benefit || "",
+      claims: campaign.claims || "",
       objective: campaign.objective,
       market: campaign.market,
       start_date: campaign.start_date,
