@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Play } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BuyTable from "@/components/campaign/BuyTable";
+import PlacementRanking from "@/components/campaign/PlacementRanking";
 import CampaignHeader from "@/components/campaign/CampaignHeader";
 import StageFooter from "@/components/campaign/StageFooter";
 import Panel from "@/components/Panel";
@@ -125,6 +126,8 @@ function CampaignBuy() {
           </div>
         ))}
       </div>
+
+      <PlacementRanking placements={approved} venues={plan?.venues || []} budget={cap} />
 
       <Panel title="The buy list" meta={`${approved.length} approved placements · a bid is not a booking`} bodyClassName="py-0">
         <BuyTable placements={approved} onChange={changeStatus} busyId={busyId} />
