@@ -536,3 +536,32 @@ export const buildReadout = createServerFn({ method: "POST" })
 
     return { readout_summary, next_test };
   });
+
+// Real Google Maps place search for the address box: every suggestion is a place Google knows.
+export const searchAddress = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ query: z.string().min(3).max(200) }))
+  .handler(async ({ data, context }) => {
+    const response = await context.getBase44().asServiceRole.connectors.callApi("google_maps", {
+      method: "POST",
+      host: "places",
+      path: "/v1/places:autocomplete",
+      body: { input: data.query },
+    });
+
+    if (!response?.success) return { suggestions: [] };
+
+    const suggestions = (response.data?.suggestions || [])
+      .map((suggestion) => suggestion?.placePrediction)
+      .filter(Boolean)
+      .slice(0, 5)
+      .map((place) => ({
+        place_id: place.placeId || "",
+        label: place.text?.text || "",
+        main: place.structuredFormat?.mainText?.text || place.text?.text || "",
+        secondary: place.structuredFormat?.secondaryText?.text || "",
+      }))
+      .filter((place) => place.label);
+
+    return { suggestions };
+  });

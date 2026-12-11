@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import BriefSection from "@/components/campaign/BriefSection";
 import BriefUpload from "@/components/campaign/BriefUpload";
+import AddressSearch from "@/components/campaign/AddressSearch";
 import { createCampaign, sendBriefToAgent, updateCampaign } from "@/lib/server-fns";
 import { STAGE_LABEL, STAGE_TONE } from "@/lib/labels";
 
@@ -185,10 +186,9 @@ export default function BriefForm({ intent, campaign }) {
               ))}
             </select>
           </label>
-          <label className="block sm:col-span-2">
-            <span className="label-xs">Market</span>
-            <input className={`mt-1.5 ${inputClass}`} placeholder="Portland, Oregon" value={form.market} onChange={set("market")} />
-          </label>
+          <div className="block sm:col-span-2">
+            <AddressSearch value={form.market} onChange={(market) => setForm((previous) => ({ ...previous, market }))} />
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
