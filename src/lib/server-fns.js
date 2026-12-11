@@ -565,3 +565,21 @@ export const searchAddress = createServerFn({ method: "POST" })
 
     return { suggestions };
   });
+
+// Deleting a campaign takes its map and its placements with it, so no orphan records are left behind.
+export const deleteCampaign = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ campaign_id: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const campaign = await base44.entities.Campaign.get(data.campaign_id);
+    if (campaign.created_by_id !== context.user.id && context.user.role !== "admin") {
+      throw Object.assign(new Error("Forbidden"), { status: 403 });
+    }
+
+    await base44.entities.Placement.deleteMany({ campaign_id: campaign.id });
+    await base44.entities.Venue.deleteMany({ campaign_id: campaign.id });
+    await base44.entities.Campaign.delete(campaign.id);
+
+    return { deleted: true };
+  });
