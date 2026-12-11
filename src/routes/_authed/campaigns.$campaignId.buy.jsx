@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileText, Loader2, Play } from "lucide-react";
+import { Loader2, Play } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BuyTable from "@/components/campaign/BuyTable";
 import PlacementRanking from "@/components/campaign/PlacementRanking";
+import ProposalCard from "@/components/campaign/ProposalCard";
 import CampaignHeader from "@/components/campaign/CampaignHeader";
 import StageFooter from "@/components/campaign/StageFooter";
 import Panel from "@/components/Panel";
@@ -49,7 +50,7 @@ function CampaignBuy() {
     tally[key] = (tally[key] || 0) + 1;
     return tally;
   }, {});
-  const proposalTotal = round2(approved.reduce((sum, placement) => sum + (Number(placement.cost) || 0), 0) * 1.15);
+  const proposalTotal = round2(placements.filter((placement) => placement.status !== "rejected").reduce((sum, placement) => sum + (Number(placement.cost) || 0), 0) * 1.15);
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["campaign", campaignId] });
@@ -144,25 +145,13 @@ function CampaignBuy() {
 
       <PlacementRanking placements={placements} venues={plan?.venues || []} budget={cap} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4">
-        <div className="min-w-0">
-          <p className="label-xs">Purchase proposal</p>
-          <p className="mt-1 max-w-xl text-[12px] leading-relaxed text-muted-foreground">
-            {campaign.proposal_ready
-              ? `Ready to send: ${approved.length} approved lines, ${money(proposalTotal, { cents: true })} including the 15% buying fee.`
-              : "Approves every line in the ranked plan and writes the purchase proposal to send to the seller."}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={propose}
-          disabled={proposing || campaign.proposal_ready || !placements.length}
-          className="sunset-bleed inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {proposing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
-          {proposing ? "Writing the proposal" : campaign.proposal_ready ? "Proposal ready" : "Approve and generate purchase proposal"}
-        </button>
-      </div>
+      <ProposalCard
+        campaign={campaign}
+        placements={placements}
+        total={proposalTotal}
+        onGenerate={propose}
+        generating={proposing}
+      />
 
       <Panel title="The buy list" meta={`${approved.length} approved placements · a bid is not a booking`} bodyClassName="py-0">
         <BuyTable placements={approved} onChange={changeStatus} busyId={busyId} />
