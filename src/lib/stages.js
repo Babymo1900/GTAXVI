@@ -2,7 +2,7 @@ export const STAGES = [
   { key: "intent", label: "Intent", to: "/library" },
   { key: "brief", label: "Brief", to: "/campaigns/$campaignId/brief" },
   { key: "map", label: "Map", to: "/campaigns/$campaignId/map" },
-  { key: "placements", label: "Placements", to: "/campaigns/$campaignId/placements" },
+  { key: "placements", label: "Out of home", to: "/campaigns/$campaignId/placements" },
   { key: "buy", label: "Buy", to: "/campaigns/$campaignId/buy" },
   { key: "measure", label: "Measure", to: "/campaigns/$campaignId/measure" },
 ];

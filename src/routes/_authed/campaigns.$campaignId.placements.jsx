@@ -12,7 +12,7 @@ import { ROLE_LABEL } from "@/lib/labels";
 import { money } from "@/lib/pricing";
 
 export const Route = createFileRoute("/_authed/campaigns/$campaignId/placements")({
-  head: () => ({ meta: [{ title: "Placements — Ground Truth" }] }),
+  head: () => ({ meta: [{ title: "Out of home — Ground Truth" }] }),
   component: CampaignPlacements,
 });
 
@@ -70,7 +70,7 @@ function CampaignPlacements() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label-xs">Stage 04</p>
-          <h2 className="mt-1 font-display text-[24px] tracking-tight">Match the journey to placements</h2>
+          <h2 className="mt-1 font-display text-[24px] tracking-tight">Match the journey to out-of-home formats</h2>
           <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
             {placements.length} ranked placements · {approved.length} approved · {money(approvedCost)} of {money(cap)} cap.
           </p>
@@ -110,7 +110,7 @@ function CampaignPlacements() {
 
       {unverified.length ? (
         <Panel
-          title="On the map, off the buy list"
+          title="Plausible but not recommended"
           meta={`${unverified.length} venues without verified inventory — candidates only`}
           bodyClassName="px-5 py-4"
         >

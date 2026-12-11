@@ -16,7 +16,7 @@ const STAGES = [
   },
   {
     n: "04",
-    name: "Placements",
+    name: "Out of home",
     body: "Format, timing, cost, fit score and a creative headline that states only the claim you can defend.",
   },
   {
