@@ -86,7 +86,7 @@ function CampaignMap() {
             <h2 className="font-display text-[20px] tracking-tight">Suggested locations</h2>
             <div className="grid gap-4 md:grid-cols-2">
               {venues.map((venue) => (
-                <VenueCard key={venue.id} venue={venue} />
+                <VenueCard key={venue.id} venue={venue} persona={campaign.audience || campaign.intent_title} />
               ))}
             </div>
           </div>
