@@ -90,6 +90,9 @@
     "map_summary": {
       "type": "string"
     },
+    "map_image_url": {
+      "type": "string"
+    },
     "flight_days": {
       "type": "number"
     },

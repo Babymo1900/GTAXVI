@@ -58,6 +58,12 @@
     },
     "rank": {
       "type": "number"
+    },
+    "lat": {
+      "type": "number"
+    },
+    "lng": {
+      "type": "number"
     }
   },
   "rls": {

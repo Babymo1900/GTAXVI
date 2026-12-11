@@ -6,6 +6,8 @@ import CampaignHeader from "@/components/campaign/CampaignHeader";
 import PlanBuilding from "@/components/campaign/PlanBuilding";
 import StageFooter from "@/components/campaign/StageFooter";
 import VenueCard from "@/components/campaign/VenueCard";
+import VenueMap from "@/components/campaign/VenueMap";
+import FormatSpend from "@/components/campaign/FormatSpend";
 import Panel from "@/components/Panel";
 import { useCampaign, usePlan } from "@/hooks/useCampaignData";
 import { buildPlan } from "@/lib/server-fns";
@@ -76,6 +78,10 @@ function CampaignMap() {
 
       {venues.length ? (
         <>
+          <VenueMap campaign={campaign} venues={venues} />
+
+          <FormatSpend placements={plan?.placements || []} budget={campaign.budget_total} />
+
           <div className="grid gap-4 md:grid-cols-2">
             {venues.map((venue) => (
               <VenueCard key={venue.id} venue={venue} />

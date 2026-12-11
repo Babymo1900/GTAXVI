@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth-middleware";
 import { flightDays, round2 } from "@/lib/pricing";
 import { composeBrief } from "@/lib/brief";
 import { runBriefAgent } from "@/lib/brief-agent";
+import { locateVenues, renderVenueMap } from "@/lib/venue-map.server";
 
 const BUY_FEE = 0.15;
 const FIXED_PRICE_FORMATS = new Set(["poster", "print", "ooh_display"]);
@@ -418,13 +419,18 @@ export const buildPlan = createServerFn({ method: "POST" })
 
     if (placements.length) await base44.entities.Placement.bulkCreate(placements);
 
+    // The pins: real coordinates per venue, then one Google map image kept on the campaign.
+    const pins = await locateVenues(base44, campaign, venueRows);
+    const mapImageUrl = await renderVenueMap(base44, pins);
+
     await base44.entities.Campaign.update(campaign.id, {
       status: "planned",
       map_summary: String(plan?.map_summary || "").slice(0, 1200),
+      map_image_url: mapImageUrl,
       flight_days: flightDays(campaign.start_date, campaign.end_date),
     });
 
-    return { venues: venues.length, placements: placements.length };
+    return { venues: venues.length, placements: placements.length, pinned: pins.length };
   });
 
 export const runBuy = createServerFn({ method: "POST" })
