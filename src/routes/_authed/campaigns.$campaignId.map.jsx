@@ -82,10 +82,13 @@ function CampaignMap() {
 
           <FormatSpend placements={plan?.placements || []} budget={campaign.budget_total} />
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {venues.map((venue) => (
-              <VenueCard key={venue.id} venue={venue} />
-            ))}
+          <div className="space-y-4">
+            <h2 className="font-display text-[20px] tracking-tight">Suggested locations</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              {venues.map((venue) => (
+                <VenueCard key={venue.id} venue={venue} />
+              ))}
+            </div>
           </div>
           <StageFooter
             campaignId={campaignId}
