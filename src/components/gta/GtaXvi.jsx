@@ -56,6 +56,7 @@ export const GTA_LINKS = {
   standby: "/standby",
   widget: "/widget",
   login: "/login?returnTo=%2Flibrary",
+  campaigns: "/campaigns",
 };
 
 const OASIS_URL = "https://joinoasis.com/agents/008f59b4-b9b1-54d7-9a18-e77c03605abb";
@@ -455,7 +456,7 @@ function SiteNav({ links }) {
             <span className="hidden sm:inline">Log in</span>
           </a>
           <a
-            href="#sandbox"
+            href={links.campaigns}
             className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-neon to-sunset px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition-transform hover:scale-[1.03] sm:px-5 sm:text-[11px]"
           >
             <Rocket className="h-3.5 w-3.5" />
@@ -499,7 +500,7 @@ function HeroVideo() {
   );
 }
 
-function Hero() {
+function Hero({ links }) {
   return (
     <section id="top" className="relative overflow-hidden pb-12 pt-24 sm:pb-20 sm:pt-32">
       <div className="pointer-events-none absolute inset-0">
@@ -539,7 +540,7 @@ function Hero() {
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <a
-              href="#sandbox"
+              href={links.campaigns}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-neon via-sunset to-neon px-7 py-3.5 text-xs font-bold uppercase tracking-[0.18em] text-white transition hover:brightness-110 sm:w-auto"
             >
               Launch Campaign
@@ -1348,7 +1349,7 @@ export function GtaLanding({ links = GTA_LINKS }) {
       <SiteNav links={l} />
       <main>
         <HeroVideo />
-        <Hero />
+        <Hero links={l} />
         <Pipeline />
         <Inventory />
         <OasisTelemetry />
@@ -1478,7 +1479,7 @@ export function GtaWidget({ links = GTA_LINKS }) {
 
         <div className="grid grid-cols-2 gap-2">
           <a
-            href={`${l.home}#sandbox`}
+            href={l.campaigns}
             className="rounded-xl bg-gradient-to-r from-neon to-sunset px-3 py-3 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-white"
           >
             Launch campaign
