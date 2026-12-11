@@ -45,8 +45,8 @@ export default function ChannelCard({ channel, index, onToggle, busy }) {
           type="button"
           onClick={() => onToggle(channel)}
           disabled={busy}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
-            approved ? "border-emerald-600/25 bg-emerald-600/10 text-emerald-700" : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+            approved ? "border-success/30 bg-success/10 text-success" : "border-border text-muted-foreground hover:border-signal/60 hover:text-signal"
           }`}
         >
           {approved ? <Check className="h-3 w-3" /> : null}

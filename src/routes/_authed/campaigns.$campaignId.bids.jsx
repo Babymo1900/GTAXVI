@@ -69,7 +69,7 @@ function CampaignBids() {
           type="button"
           onClick={() => downloadBidsCsv(campaign, bids, plan?.channels || [])}
           disabled={!bids.length}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-[13px] font-medium text-foreground transition-colors hover:border-foreground/30 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center justify-center gap-2 rounded-full border border-foreground/25 px-4 py-2.5 text-[13px] font-medium text-foreground transition-colors hover:border-signal hover:text-signal disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Download className="h-3.5 w-3.5" />
           Export draft
@@ -83,8 +83,8 @@ function CampaignBids() {
       </Panel>
 
       {approved ? (
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-600/25 bg-emerald-600/5 px-5 py-4">
-          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+        <div className="flex items-start gap-3 rounded-xl border border-success/30 bg-success/5 px-5 py-4">
+          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
             <Check className="h-3 w-3" />
           </span>
           <div>
@@ -103,7 +103,7 @@ function CampaignBids() {
             type="button"
             onClick={approve}
             disabled={approving || !bids.length}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="sunset-bleed inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {approving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             {approving ? "Approving" : "Approve the bid sheet"}

@@ -4,8 +4,8 @@ import { GOAL_LABEL, money } from "@/lib/pricing";
 
 const STATUS = {
   draft: "border-border bg-muted text-muted-foreground",
-  planned: "border-primary/25 bg-primary/10 text-primary",
-  approved: "border-emerald-600/25 bg-emerald-600/10 text-emerald-700",
+  planned: "border-primary/30 bg-primary/10 text-primary",
+  approved: "border-success/30 bg-success/10 text-success",
 };
 
 const TABS = [
@@ -15,7 +15,7 @@ const TABS = [
 ];
 
 const tabClass =
-  "border-b-2 border-transparent px-1 pb-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:border-foreground data-[status=active]:text-foreground";
+  "border-b-2 border-transparent px-1 pb-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:border-primary data-[status=active]:text-foreground";
 
 export default function CampaignHeader({ campaign }) {
   const meta = [

@@ -64,7 +64,7 @@ function CampaignOverview() {
             type="button"
             onClick={rebuild}
             disabled={rebuilding}
-            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+            className="sunset-bleed mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 disabled:opacity-60"
           >
             {rebuilding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             {rebuilding ? "Building the plan" : "Build the plan"}
@@ -107,7 +107,7 @@ function CampaignOverview() {
                     <p className="truncate text-[11px] text-muted-foreground">{channel.platform}</p>
                   </div>
                   <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-muted sm:block">
-                    <div className="h-full rounded-full bg-foreground/80" style={{ width: `${channel.share}%` }} />
+                    <div className="h-full rounded-full bg-primary/80" style={{ width: `${channel.share}%` }} />
                   </div>
                   <span className="num w-9 text-right text-[12px] text-foreground">{channel.share}%</span>
                   <span className="num w-14 text-right text-[12px] text-muted-foreground">{money(channel.bid_price, { cents: true })}</span>

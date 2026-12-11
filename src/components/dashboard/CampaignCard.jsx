@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 
 const STATUS = {
   draft: "border-border bg-muted text-muted-foreground",
-  planned: "border-primary/25 bg-primary/10 text-primary",
-  approved: "border-emerald-600/25 bg-emerald-600/10 text-emerald-700",
+  planned: "border-primary/30 bg-primary/10 text-primary",
+  approved: "border-success/30 bg-success/10 text-success",
 };
 
 export default function CampaignCard({ campaign }) {
@@ -13,7 +13,7 @@ export default function CampaignCard({ campaign }) {
     <Link
       to="/campaigns/$campaignId"
       params={{ campaignId: id }}
-      className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-[0_18px_40px_-24px_rgba(30,25,20,0.35)]"
+      className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_18px_44px_-22px_rgba(255,46,136,0.45)]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -48,7 +48,7 @@ export default function CampaignCard({ campaign }) {
               {channels.map((channel) => (
                 <div
                   key={channel.name}
-                  className="h-1.5 rounded-full bg-foreground/80 transition-all group-hover:bg-primary"
+                  className="h-1.5 rounded-full bg-chrome/40 transition-all group-hover:bg-primary"
                   style={{ width: `${channel.share}%` }}
                   title={`${channel.name} · ${channel.share}%`}
                 />

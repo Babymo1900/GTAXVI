@@ -64,7 +64,7 @@ function CampaignDesk() {
         </div>
         <Link
           to="/campaigns/new"
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-foreground px-4 py-2.5 text-[13px] font-medium text-background transition-all hover:gap-3 hover:bg-foreground/90"
+          className="sunset-bleed inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:gap-3"
         >
           <Plus className="h-3.5 w-3.5" />
           New campaign
@@ -121,7 +121,7 @@ function CampaignDesk() {
             </p>
             <Link
               to="/campaigns/new"
-              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="sunset-bleed mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5"
             >
               <Plus className="h-3.5 w-3.5" /> Build the first campaign
             </Link>
@@ -142,15 +142,15 @@ function CampaignDesk() {
           />
         ) : null}
 
-        <div className="relative overflow-hidden rounded-xl border border-border bg-foreground p-6 text-background">
-          <div className="paper-grain absolute inset-0 opacity-40" aria-hidden="true" />
+        <div className="neon-dusk relative overflow-hidden rounded-xl border border-border p-6">
+          <div className="board-grain absolute inset-0" aria-hidden="true" />
           <div className="relative">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-background/50">Bid engine</p>
-            <p className="mt-4 font-display text-[26px] leading-tight">Every placement gets a number, not a hunch.</p>
-            <p className="mt-3 text-[13px] leading-relaxed text-background/65">
+            <p className="label-xs text-foreground/80">Bid engine</p>
+            <p className="mt-4 font-display text-[26px] leading-[0.95]">Every placement gets a number, not a hunch.</p>
+            <p className="mt-3 text-[13px] leading-relaxed text-foreground/70">
               Bids are built from the channel's local rate, how contested that inventory is, and how crowded your market is — then held until you approve them.
             </p>
-            <div className="mt-6 flex items-center gap-2 font-mono text-[11px] text-background/70">
+            <div className="mt-6 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/80">
               <span>review → approve</span>
               <ArrowUpRight className="h-3 w-3" />
             </div>

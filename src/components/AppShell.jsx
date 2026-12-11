@@ -14,10 +14,10 @@ export function AppShell({ children }) {
       <aside className="border-b border-border bg-sidebar lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between gap-4 px-5 py-4 lg:flex-col lg:items-stretch lg:gap-10 lg:px-6 lg:py-8">
           <Link to="/" className="group flex items-center gap-2.5">
-            <span className="relative flex h-6 w-6 items-center justify-center rounded-[5px] bg-foreground">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            <span className="sunset-bleed relative flex h-6 w-6 items-center justify-center rounded-full">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground/70" />
             </span>
-            <span className="font-display text-[19px] leading-none tracking-tight">Ground Truth</span>
+            <span className="font-display text-[17px] leading-none tracking-tight">Ground Truth</span>
           </Link>
 
           <nav className="flex items-center gap-1 lg:flex-col lg:items-stretch lg:gap-0.5">
@@ -26,8 +26,8 @@ export function AppShell({ children }) {
                 key={item.to}
                 to={item.to}
                 activeOptions={{ exact: item.to === "/" }}
-                className="rounded-md px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
-                activeProps={{ className: "rounded-md px-3 py-2 text-[13px] font-medium bg-sidebar-accent text-foreground" }}
+                className="rounded-full px-3 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+                activeProps={{ className: "rounded-full px-3 py-2 font-mono text-[10px] uppercase tracking-[0.2em] bg-sidebar-accent text-primary" }}
               >
                 {item.label}
               </Link>

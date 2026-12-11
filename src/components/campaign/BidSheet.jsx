@@ -89,7 +89,7 @@ export default function BidSheet({ bids, onSave, disabled }) {
                         value={drafts[bid.id] ?? bid.bid_amount}
                         onChange={(event) => setDrafts((previous) => ({ ...previous, [bid.id]: event.target.value }))}
                         onBlur={() => commit(bid)}
-                        className="num w-[74px] rounded-md border border-input bg-card px-2 py-1 text-right text-[12px] text-foreground focus:border-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:opacity-60"
+                        className="num w-[80px] rounded-full border border-input bg-black/40 px-2.5 py-1 text-right text-[12px] text-foreground focus:border-signal/70 focus:outline-none focus:ring-2 focus:ring-signal/15 disabled:opacity-60"
                       />
                     </div>
                   </td>

@@ -24,8 +24,10 @@ const EMPTY = {
   competitors: "",
 };
 
-const inputClass =
-  "w-full rounded-lg border border-input bg-card px-3 py-2.5 text-[14px] text-foreground placeholder:text-muted-foreground/60 focus:border-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring/20";
+const fieldBase =
+  "w-full border border-input bg-black/40 px-4 py-2.5 text-[14px] text-foreground placeholder:text-foreground/40 focus:border-signal/70 focus:outline-none focus:ring-2 focus:ring-signal/15";
+const inputClass = `${fieldBase} rounded-full`;
+const areaClass = `${fieldBase} rounded-2xl`;
 
 export default function NewCampaignForm() {
   const navigate = useNavigate();
@@ -85,7 +87,7 @@ export default function NewCampaignForm() {
             <span className="label-xs">What are you selling</span>
             <textarea
               rows={3}
-              className={`mt-1.5 ${inputClass} resize-none`}
+              className={`mt-1.5 ${areaClass} resize-none`}
               placeholder="Founding membership at a new strength studio: $99 for the first three months, no contract."
               value={form.offer}
               onChange={set("offer")}
@@ -129,7 +131,7 @@ export default function NewCampaignForm() {
             <span className="label-xs">Who do you think they are</span>
             <textarea
               rows={3}
-              className={`mt-1.5 ${inputClass} resize-none`}
+              className={`mt-1.5 ${areaClass} resize-none`}
               placeholder="Late-20s renters who already pay for one fitness thing and walk everywhere."
               value={form.audience}
               onChange={set("audience")}
@@ -156,7 +158,7 @@ export default function NewCampaignForm() {
           <button
             type="submit"
             disabled={!ready || phase !== "idle"}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="sunset-bleed inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Build the plan
           </button>
