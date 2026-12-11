@@ -5,6 +5,7 @@ import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CampaignHeader from "@/components/campaign/CampaignHeader";
 import PlacementCard from "@/components/campaign/PlacementCard";
+import StageFooter from "@/components/campaign/StageFooter";
 import Panel from "@/components/Panel";
 import { useCampaign, usePlan } from "@/hooks/useCampaignData";
 import { ROLE_LABEL } from "@/lib/labels";
@@ -64,7 +65,7 @@ function CampaignPlacements() {
 
   return (
     <div className="space-y-8">
-      <CampaignHeader campaign={campaign} />
+      <CampaignHeader campaign={campaign} stage="placements" />
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -126,19 +127,16 @@ function CampaignPlacements() {
         </Panel>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-md text-[12px] leading-relaxed text-muted-foreground">
-          Copy may only use the verified claims, and the CTA has to match the buyer's stage. Digital signage is fair game even when the product works
-          without Wi-Fi.
-        </p>
-        <Link
-          to="/campaigns/$campaignId/buy"
-          params={{ campaignId }}
-          className="sunset-bleed inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:gap-3"
-        >
-          Approve and buy <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+      <StageFooter
+        campaignId={campaignId}
+        stage="placements"
+        blocked={!approved.length}
+        hint={
+          approved.length
+            ? "Copy may only use the verified claims, and the CTA has to match the buyer's stage. Digital signage is fair game even when the product works without Wi-Fi."
+            : "Approve at least one placement before the buy desk can bid on it."
+        }
+      />
     </div>
   );
 }

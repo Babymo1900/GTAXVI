@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import BriefSection from "@/components/campaign/BriefSection";
-import { createCampaign } from "@/lib/server-fns";
+import { createCampaign, updateCampaign } from "@/lib/server-fns";
 import { composeBrief } from "@/lib/brief";
 import { STAGE_LABEL, STAGE_TONE } from "@/lib/labels";
 
@@ -17,24 +18,55 @@ const fieldBase =
 const inputClass = `${fieldBase} rounded-full`;
 const areaClass = `${fieldBase} rounded-2xl`;
 
-export default function BriefForm({ intent }) {
+function initialForm(campaign, intent) {
+  const cap = Number(campaign?.spend_cap) || 0;
+  const budget = Number(campaign?.budget_total) || 0;
+  return {
+    brand: campaign?.brand || "SmartVoice",
+    name: campaign?.name || (intent ? intent.title.split(":")[0] : ""),
+    audience: campaign?.audience || intent?.persona || "",
+    benefit: campaign?.benefit || intent?.product_features || "",
+    claims: campaign?.claims || intent?.suggested_messaging || "",
+    objective: campaign?.objective || "consideration",
+    market: campaign?.market || "",
+    start_date: campaign?.start_date || "",
+    end_date: campaign?.end_date || "",
+    budget: budget ? String(budget) : "",
+    spend_cap: cap && cap !== budget ? String(cap) : "",
+    destination_page: campaign?.destination_page || "",
+  };
+}
+
+export default function BriefForm({ intent, campaign }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const editing = Boolean(campaign);
+  const draftKey = `brief-draft:${campaign?.id || intent?.id || "none"}`;
   const [phase, setPhase] = useState("idle");
   const [error, setError] = useState("");
-  const [form, setForm] = useState({
-    brand: "SmartVoice",
-    name: intent ? intent.title.split(":")[0] : "",
-    audience: intent?.persona || "",
-    benefit: intent?.product_features || "",
-    claims: intent?.suggested_messaging || "",
-    objective: intent?.buyer_stage === "comparing" ? "consideration" : "consideration",
-    market: "",
-    start_date: "",
-    end_date: "",
-    budget: "",
-    spend_cap: "",
-    destination_page: "",
-  });
+  const [restored, setRestored] = useState(editing);
+  const [form, setForm] = useState(() => initialForm(campaign, intent));
+
+  // A half-written brief survives leaving the screen and coming back.
+  useEffect(() => {
+    if (editing) return;
+    try {
+      const raw = window.localStorage.getItem(draftKey);
+      if (raw) setForm((current) => ({ ...current, ...JSON.parse(raw) }));
+    } catch {
+      /* a broken draft is simply ignored */
+    }
+    setRestored(true);
+  }, [draftKey, editing]);
+
+  useEffect(() => {
+    if (editing || !restored) return;
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify(form));
+    } catch {
+      /* storage may be unavailable */
+    }
+  }, [draftKey, editing, restored, form]);
 
   const set = (key) => (event) => setForm((previous) => ({ ...previous, [key]: event.target.value }));
 
@@ -48,31 +80,44 @@ export default function BriefForm({ intent }) {
     destination_page: form.destination_page,
   });
 
+  const chosen = intent || (campaign?.intent_title ? { title: campaign.intent_title, persona: campaign.audience } : null);
+
   async function submit(event) {
     event.preventDefault();
     if (!ready || phase !== "idle") return;
-    setPhase("creating");
+    setPhase("saving");
     setError("");
+
+    const payload = {
+      brand: form.brand.trim(),
+      name: form.name.trim(),
+      audience: form.audience.trim(),
+      benefit: form.benefit.trim(),
+      claims: form.claims.trim(),
+      objective: form.objective,
+      market: form.market.trim(),
+      start_date: form.start_date,
+      end_date: form.end_date,
+      budget_total: budget,
+      spend_cap: Number(String(form.spend_cap).replace(/[^0-9.]/g, "")) || budget,
+      destination_page: form.destination_page.trim(),
+    };
+
     try {
-      const campaign = await createCampaign({
-        data: {
-          intent_id: intent?.id,
-          intent_title: intent?.title,
-          brand: form.brand.trim(),
-          name: form.name.trim(),
-          audience: form.audience.trim(),
-          benefit: form.benefit.trim(),
-          claims: form.claims.trim(),
-          objective: form.objective,
-          market: form.market.trim(),
-          start_date: form.start_date,
-          end_date: form.end_date,
-          budget_total: budget,
-          spend_cap: Number(String(form.spend_cap).replace(/[^0-9.]/g, "")) || budget,
-          destination_page: form.destination_page.trim(),
-        },
-      });
-      navigate({ to: "/campaigns/$campaignId", params: { campaignId: campaign.id } });
+      if (editing) {
+        await updateCampaign({ data: { campaign_id: campaign.id, ...payload } });
+        await queryClient.invalidateQueries({ queryKey: ["campaign", campaign.id] });
+        navigate({ to: "/campaigns/$campaignId/map", params: { campaignId: campaign.id } });
+      } else {
+        const created = await createCampaign({ data: { intent_id: intent?.id, intent_title: intent?.title, ...payload } });
+        try {
+          window.localStorage.removeItem(draftKey);
+        } catch {
+          /* nothing to clear */
+        }
+        await queryClient.invalidateQueries({ queryKey: ["campaigns"] });
+        navigate({ to: "/campaigns/$campaignId/map", params: { campaignId: created.id } });
+      }
     } catch (err) {
       setError(err?.message || "The brief could not be saved. Try again in a moment.");
       setPhase("idle");
@@ -81,19 +126,23 @@ export default function BriefForm({ intent }) {
 
   return (
     <form className="space-y-8" onSubmit={submit}>
-      {intent ? (
+      {chosen ? (
         <div className="rounded-xl border border-border bg-card p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="label-xs">Chosen intent</p>
-              <p className="mt-1 font-display text-[20px] leading-tight">{intent.title}</p>
+              <p className="mt-1 font-display text-[20px] leading-tight">{chosen.title}</p>
             </div>
-            <span className={`rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] ${STAGE_TONE[intent.buyer_stage] || STAGE_TONE.comparing}`}>
-              {STAGE_LABEL[intent.buyer_stage] || "Comparing"}
-            </span>
+            {intent?.buyer_stage ? (
+              <span
+                className={`rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] ${STAGE_TONE[intent.buyer_stage] || STAGE_TONE.comparing}`}
+              >
+                {STAGE_LABEL[intent.buyer_stage] || "Comparing"}
+              </span>
+            ) : null}
           </div>
-          <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">{intent.persona}</p>
-          {intent.suggested_messaging ? (
+          <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">{chosen.persona}</p>
+          {intent?.suggested_messaging ? (
             <p className="mt-2 border-l-2 border-primary/40 pl-3 text-[12px] leading-relaxed text-muted-foreground">{intent.suggested_messaging}</p>
           ) : null}
         </div>
@@ -186,7 +235,13 @@ export default function BriefForm({ intent }) {
           </label>
           <label className="block">
             <span className="label-xs">Spend cap (optional)</span>
-            <input className={`mt-1.5 ${inputClass} num`} inputMode="numeric" placeholder="Defaults to the budget" value={form.spend_cap} onChange={set("spend_cap")} />
+            <input
+              className={`mt-1.5 ${inputClass} num`}
+              inputMode="numeric"
+              placeholder="Defaults to the budget"
+              value={form.spend_cap}
+              onChange={set("spend_cap")}
+            />
           </label>
         </div>
       </BriefSection>
@@ -208,8 +263,8 @@ export default function BriefForm({ intent }) {
           disabled={!ready || phase !== "idle"}
           className="sunset-bleed inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {phase === "creating" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          {phase === "creating" ? "Approving the brief" : "Approve the brief"}
+          {phase === "saving" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          {phase === "saving" ? "Saving the brief" : editing ? "Save and continue" : "Approve the brief"}
         </button>
       </div>
     </form>

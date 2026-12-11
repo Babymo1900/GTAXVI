@@ -5,6 +5,7 @@ import { Loader2, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CampaignHeader from "@/components/campaign/CampaignHeader";
 import MeasureTable from "@/components/campaign/MeasureTable";
+import StageFooter from "@/components/campaign/StageFooter";
 import Panel from "@/components/Panel";
 import { useCampaign, usePlan } from "@/hooks/useCampaignData";
 import { money } from "@/lib/pricing";
@@ -65,7 +66,7 @@ function CampaignMeasure() {
 
   return (
     <div className="space-y-8">
-      <CampaignHeader campaign={campaign} />
+      <CampaignHeader campaign={campaign} stage="measure" />
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -127,6 +128,12 @@ function CampaignMeasure() {
           </ul>
         </div>
       )}
+
+      <StageFooter
+        campaignId={campaignId}
+        stage="measure"
+        hint="The readout and the next test are saved on the campaign, so you can step out and come back to them."
+      />
     </div>
   );
 }

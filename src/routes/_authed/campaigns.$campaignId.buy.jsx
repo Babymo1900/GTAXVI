@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Loader2, Play } from "lucide-react";
+import { Loader2, Play } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BuyTable from "@/components/campaign/BuyTable";
 import CampaignHeader from "@/components/campaign/CampaignHeader";
+import StageFooter from "@/components/campaign/StageFooter";
 import Panel from "@/components/Panel";
 import { useCampaign, usePlan } from "@/hooks/useCampaignData";
 import { BUY_LABEL } from "@/lib/labels";
@@ -89,7 +90,7 @@ function CampaignBuy() {
 
   return (
     <div className="space-y-8">
-      <CampaignHeader campaign={campaign} />
+      <CampaignHeader campaign={campaign} stage="buy" />
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -167,18 +168,11 @@ function CampaignBuy() {
 
       {error ? <p className="text-[12px] font-medium text-destructive">{error}</p> : null}
 
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-md text-[12px] leading-relaxed text-muted-foreground">
-          Confirm what actually ran, then compare it against the objective.
-        </p>
-        <Link
-          to="/campaigns/$campaignId/measure"
-          params={{ campaignId }}
-          className="inline-flex items-center gap-2 rounded-full border border-foreground/25 px-5 py-2.5 text-[13px] font-medium text-foreground transition-colors hover:border-signal hover:text-signal"
-        >
-          Measure the campaign <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+      <StageFooter
+        campaignId={campaignId}
+        stage="buy"
+        hint="Confirm what actually ran, then compare it against the objective. Every status you set here is saved on the placement."
+      />
     </div>
   );
 }

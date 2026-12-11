@@ -1,20 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import StageProgress from "@/components/campaign/StageProgress";
+import { usePlan } from "@/hooks/useCampaignData";
 import { CAMPAIGN_STATUS_LABEL, CAMPAIGN_STATUS_TONE, OBJECTIVE_LABEL } from "@/lib/labels";
 import { money } from "@/lib/pricing";
 
-const TABS = [
-  { label: "Overview", to: "/campaigns/$campaignId", exact: true },
-  { label: "Map", to: "/campaigns/$campaignId/map" },
-  { label: "Placements", to: "/campaigns/$campaignId/placements" },
-  { label: "Buy", to: "/campaigns/$campaignId/buy" },
-  { label: "Measure", to: "/campaigns/$campaignId/measure" },
-];
-
-const tabClass =
-  "border-b-2 border-transparent px-1 pb-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:border-primary data-[status=active]:text-foreground";
-
-export default function CampaignHeader({ campaign }) {
+export default function CampaignHeader({ campaign, stage }) {
+  const { data: plan } = usePlan(campaign.id);
+  const venues = plan?.venues || [];
+  const placements = plan?.placements || [];
   const meta = [
     { label: "Objective", value: OBJECTIVE_LABEL[campaign.objective] || campaign.objective || "—" },
     { label: "Budget", value: money(campaign.budget_total) },
@@ -49,13 +43,7 @@ export default function CampaignHeader({ campaign }) {
         ))}
       </div>
 
-      <nav className="flex flex-wrap gap-5">
-        {TABS.map((tab) => (
-          <Link key={tab.to} to={tab.to} params={{ campaignId: campaign.id }} activeOptions={{ exact: tab.exact }} className={tabClass}>
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <StageProgress campaign={campaign} stage={stage} venueCount={venues.length} placementCount={placements.length} />
     </header>
   );
 }

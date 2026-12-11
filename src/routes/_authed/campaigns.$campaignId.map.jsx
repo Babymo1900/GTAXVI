@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import CampaignHeader from "@/components/campaign/CampaignHeader";
 import PlanBuilding from "@/components/campaign/PlanBuilding";
+import StageFooter from "@/components/campaign/StageFooter";
 import VenueCard from "@/components/campaign/VenueCard";
 import Panel from "@/components/Panel";
 import { useCampaign, usePlan } from "@/hooks/useCampaignData";
@@ -46,7 +47,7 @@ function CampaignMap() {
   return (
     <div className="space-y-8">
       {building ? <PlanBuilding /> : null}
-      <CampaignHeader campaign={campaign} />
+      <CampaignHeader campaign={campaign} stage="map" />
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -80,18 +81,11 @@ function CampaignMap() {
               <VenueCard key={venue.id} venue={venue} />
             ))}
           </div>
-          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-md text-[12px] leading-relaxed text-muted-foreground">
-              A persona is not proof of where people go, and foot traffic is not audience fit. Only venues with verified inventory move on to the buy list.
-            </p>
-            <Link
-              to="/campaigns/$campaignId/placements"
-              params={{ campaignId }}
-              className="sunset-bleed inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:gap-3"
-            >
-              Match placements <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          <StageFooter
+            campaignId={campaignId}
+            stage="map"
+            hint="A persona is not proof of where people go, and foot traffic is not audience fit. Only venues with verified inventory move on to the buy list."
+          />
         </>
       ) : (
         <div className="rounded-xl border border-dashed border-border px-6 py-14 text-center">

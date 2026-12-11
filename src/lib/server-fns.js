@@ -277,6 +277,51 @@ export const createCampaign = createServerFn({ method: "POST" })
     return campaign;
   });
 
+export const updateCampaign = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      campaign_id: z.string().min(1),
+      brand: z.string().min(1).max(120),
+      name: z.string().min(1).max(140),
+      audience: z.string().min(1).max(600),
+      benefit: z.string().min(1).max(600),
+      claims: z.string().max(1200).optional(),
+      objective: z.enum(["awareness", "consideration", "conversion"]),
+      market: z.string().min(1).max(300),
+      start_date: z.string().max(24).optional(),
+      end_date: z.string().max(24).optional(),
+      budget_total: z.number().positive().max(100000000),
+      spend_cap: z.number().min(0).max(100000000).optional(),
+      destination_page: z.string().max(300).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const campaign = await base44.entities.Campaign.get(data.campaign_id);
+    if (campaign.created_by_id !== context.user.id && context.user.role !== "admin") {
+      throw Object.assign(new Error("Forbidden"), { status: 403 });
+    }
+
+    return base44.entities.Campaign.update(campaign.id, {
+      brand: data.brand,
+      name: data.name,
+      audience: data.audience,
+      benefit: data.benefit,
+      claims: data.claims || "",
+      objective: data.objective,
+      market: data.market,
+      start_date: data.start_date || "",
+      end_date: data.end_date || "",
+      budget_total: data.budget_total,
+      spend_cap: data.spend_cap ?? data.budget_total,
+      destination_page: data.destination_page || "",
+      brief_statement: composeBrief(data),
+      flight_days: flightDays(data.start_date, data.end_date),
+      status: campaign.status === "draft" ? "brief_approved" : campaign.status,
+    });
+  });
+
 export const buildPlan = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ campaign_id: z.string().min(1) }))
