@@ -1,0 +1,128 @@
+{
+  "type": "object",
+  "name": "Campaign",
+  "properties": {
+    "brand": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "offer": {
+      "type": "string"
+    },
+    "goal": {
+      "type": "string",
+      "enum": [
+        "awareness",
+        "consideration",
+        "conversions",
+        "retention"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "yellow"
+      ]
+    },
+    "budget_total": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "start_date": {
+      "type": "string"
+    },
+    "end_date": {
+      "type": "string"
+    },
+    "markets": {
+      "type": "string"
+    },
+    "audience_notes": {
+      "type": "string"
+    },
+    "competitors": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "planned",
+        "approved"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ],
+      "default": "draft"
+    },
+    "plan_summary": {
+      "type": "string"
+    },
+    "persona_name": {
+      "type": "string"
+    },
+    "persona_line": {
+      "type": "string"
+    },
+    "flight_days": {
+      "type": "number"
+    },
+    "daily_budget": {
+      "type": "number"
+    },
+    "bid_total_daily": {
+      "type": "number"
+    },
+    "market_competition": {
+      "type": "number"
+    }
+  },
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

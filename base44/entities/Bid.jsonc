@@ -1,0 +1,107 @@
+{
+  "type": "object",
+  "name": "Bid",
+  "properties": {
+    "campaign_id": {
+      "type": "string"
+    },
+    "channel_id": {
+      "type": "string"
+    },
+    "channel_name": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "targeting_type": {
+      "type": "string",
+      "enum": [
+        "keyword",
+        "audience",
+        "placement",
+        "geo"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "pink",
+        "gray"
+      ]
+    },
+    "match_type": {
+      "type": "string"
+    },
+    "demand": {
+      "type": "number"
+    },
+    "bid_amount": {
+      "type": "number"
+    },
+    "max_daily": {
+      "type": "number"
+    },
+    "est_clicks": {
+      "type": "number"
+    },
+    "note": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "default": "draft"
+    },
+    "sort_order": {
+      "type": "number"
+    }
+  },
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

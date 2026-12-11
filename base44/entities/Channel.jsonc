@@ -1,0 +1,126 @@
+{
+  "type": "object",
+  "name": "Channel",
+  "properties": {
+    "campaign_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "platform": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "awareness",
+        "consideration",
+        "conversion"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ]
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "share": {
+      "type": "number"
+    },
+    "budget": {
+      "type": "number"
+    },
+    "daily_budget": {
+      "type": "number"
+    },
+    "bid_strategy": {
+      "type": "string",
+      "enum": [
+        "cpc",
+        "cpm",
+        "cpa"
+      ],
+      "enumColors": [
+        "blue",
+        "gray",
+        "purple"
+      ]
+    },
+    "bid_low": {
+      "type": "number"
+    },
+    "bid_high": {
+      "type": "number"
+    },
+    "bid_price": {
+      "type": "number"
+    },
+    "est_reach": {
+      "type": "number"
+    },
+    "est_results": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "approved",
+        "paused"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "proposed"
+    },
+    "sort_order": {
+      "type": "number"
+    }
+  },
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
