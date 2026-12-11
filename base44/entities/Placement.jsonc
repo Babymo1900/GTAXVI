@@ -1,63 +1,101 @@
 {
   "type": "object",
-  "name": "Bid",
+  "name": "Placement",
   "properties": {
     "campaign_id": {
       "type": "string"
     },
-    "channel_id": {
+    "venue_id": {
       "type": "string"
     },
-    "channel_name": {
+    "venue_name": {
       "type": "string"
     },
-    "target": {
-      "type": "string"
-    },
-    "targeting_type": {
+    "format": {
       "type": "string",
       "enum": [
-        "keyword",
-        "audience",
-        "placement",
-        "geo"
+        "digital_screen",
+        "poster",
+        "ooh_display",
+        "transit",
+        "audio",
+        "print"
       ],
       "enumColors": [
         "blue",
-        "purple",
         "pink",
-        "gray"
+        "purple",
+        "gray",
+        "yellow",
+        "green"
       ]
     },
-    "match_type": {
+    "timing": {
       "type": "string"
     },
-    "demand": {
+    "cost": {
       "type": "number"
     },
-    "bid_amount": {
+    "fit_score": {
       "type": "number"
     },
-    "max_daily": {
-      "type": "number"
+    "why_it_fits": {
+      "type": "string"
     },
-    "est_clicks": {
-      "type": "number"
+    "creative_headline": {
+      "type": "string"
     },
-    "note": {
+    "creative_cta": {
       "type": "string"
     },
     "status": {
       "type": "string",
       "enum": [
-        "draft",
-        "approved"
+        "proposed",
+        "approved",
+        "rejected"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "proposed"
+    },
+    "buy_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "pending",
+        "won",
+        "lost",
+        "booked",
+        "manual"
       ],
       "enumColors": [
         "gray",
-        "green"
+        "yellow",
+        "green",
+        "red",
+        "blue",
+        "pink"
       ],
-      "default": "draft"
+      "default": "not_started"
+    },
+    "committed_cost": {
+      "type": "number"
+    },
+    "actual_spend": {
+      "type": "number"
+    },
+    "actual_reach": {
+      "type": "number"
+    },
+    "actual_actions": {
+      "type": "number"
+    },
+    "note": {
+      "type": "string"
     },
     "sort_order": {
       "type": "number"
@@ -103,5 +141,6 @@
         }
       ]
     }
-  }
+  },
+  "required": []
 }

@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useAuth } from "@/lib/AuthContext";
 
 const NAV = [
-  { to: "/", label: "Campaigns" },
-  { to: "/campaigns/new", label: "New campaign" },
+  { to: "/", label: "Intent library" },
+  { to: "/campaigns", label: "Campaigns" },
 ];
 
 export function AppShell({ children }) {

@@ -1,70 +1,48 @@
 import { Link } from "@tanstack/react-router";
+import { CAMPAIGN_STATUS_LABEL, CAMPAIGN_STATUS_TONE, OBJECTIVE_LABEL } from "@/lib/labels";
+import { money } from "@/lib/pricing";
 
-const STATUS = {
-  draft: "border-border bg-muted text-muted-foreground",
-  planned: "border-primary/30 bg-primary/10 text-primary",
-  approved: "border-success/30 bg-success/10 text-success",
-};
-
-export default function CampaignCard({ campaign }) {
-  const { id, name, brand, goal, status, persona, geo, budget, channels } = campaign;
-
+export default function CampaignCard({ campaign, venueCount = 0, placementCount = 0 }) {
   return (
     <Link
       to="/campaigns/$campaignId"
-      params={{ campaignId: id }}
+      params={{ campaignId: campaign.id }}
       className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_18px_44px_-22px_rgba(255,46,136,0.45)]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="label-xs truncate">{brand}</p>
-          <h3 className="mt-2 font-display text-[23px] leading-tight tracking-tight text-foreground">{name}</h3>
+          <p className="label-xs truncate">{campaign.brand}</p>
+          <h3 className="mt-2 font-display text-[23px] leading-tight tracking-tight text-foreground">{campaign.name}</h3>
         </div>
-        <span className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] ${STATUS[status] || STATUS.draft}`}>
-          {status}
+        <span
+          className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] ${CAMPAIGN_STATUS_TONE[campaign.status] || CAMPAIGN_STATUS_TONE.draft}`}
+        >
+          {CAMPAIGN_STATUS_LABEL[campaign.status] || "Draft"}
         </span>
       </div>
 
-      <p className="mt-3 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{persona}</p>
+      <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-muted-foreground">{campaign.brief_statement || "Brief not written yet."}</p>
 
-      {geo.length ? (
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {geo.map((place) => (
-            <span key={place} className="rounded-md bg-secondary px-2 py-1 text-[11px] text-secondary-foreground">
-              {place}
-            </span>
-          ))}
-        </div>
-      ) : null}
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        <span className="rounded-md bg-secondary px-2 py-1 text-[11px] text-secondary-foreground">
+          {OBJECTIVE_LABEL[campaign.objective] || campaign.objective || "—"}
+        </span>
+        {campaign.market ? <span className="rounded-md bg-secondary px-2 py-1 text-[11px] text-secondary-foreground">{campaign.market}</span> : null}
+      </div>
 
-      <div className="mt-auto space-y-2 border-t border-border/70 pt-4">
-        <div className="flex items-baseline justify-between">
-          <span className="label-xs">{goal}</span>
-          <span className="num text-[13px] text-foreground">{budget}</span>
+      <div className="mt-auto grid grid-cols-3 gap-2 border-t border-border/70 pt-4">
+        <div>
+          <p className="label-xs">Budget</p>
+          <p className="num mt-1 text-[13px] text-foreground">{money(campaign.budget_total)}</p>
         </div>
-        {channels.length ? (
-          <>
-            <div className="flex gap-1">
-              {channels.map((channel) => (
-                <div
-                  key={channel.name}
-                  className="h-1.5 rounded-full bg-chrome/40 transition-all group-hover:bg-primary"
-                  style={{ width: `${channel.share}%` }}
-                  title={`${channel.name} · ${channel.share}%`}
-                />
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1">
-              {channels.map((channel) => (
-                <span key={channel.name} className="text-[11px] text-muted-foreground">
-                  {channel.name} <span className="num text-foreground/70">{Math.round(channel.share)}%</span>
-                </span>
-              ))}
-            </div>
-          </>
-        ) : (
-          <p className="text-[11px] text-muted-foreground">Plan not built yet</p>
-        )}
+        <div>
+          <p className="label-xs">Map</p>
+          <p className="num mt-1 text-[13px] text-foreground">{venueCount} venues</p>
+        </div>
+        <div>
+          <p className="label-xs">Buy list</p>
+          <p className="num mt-1 text-[13px] text-foreground">{placementCount} spots</p>
+        </div>
       </div>
     </Link>
   );

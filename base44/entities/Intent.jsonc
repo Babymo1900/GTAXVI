@@ -1,23 +1,29 @@
 {
   "type": "object",
-  "name": "Place",
+  "name": "Intent",
   "properties": {
-    "campaign_id": {
+    "title": {
       "type": "string"
     },
-    "name": {
+    "persona": {
       "type": "string"
     },
-    "category": {
-      "type": "string"
+    "buyer_stage": {
+      "type": "string",
+      "enum": [
+        "problem_aware",
+        "solution_aware",
+        "comparing",
+        "ready_to_buy"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple",
+        "green"
+      ]
     },
-    "city": {
-      "type": "string"
-    },
-    "neighborhood": {
-      "type": "string"
-    },
-    "traffic": {
+    "visibility": {
       "type": "string",
       "enum": [
         "low",
@@ -30,17 +36,34 @@
         "green"
       ]
     },
-    "dwell_minutes": {
-      "type": "number"
-    },
-    "why_here": {
+    "product_features": {
       "type": "string"
     },
-    "channel_tie": {
+    "prompts": {
       "type": "string"
     },
-    "rank": {
+    "suggested_messaging": {
+      "type": "string"
+    },
+    "search_volume": {
       "type": "number"
+    },
+    "source": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "shortlisted",
+        "used"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "green"
+      ],
+      "default": "new"
     }
   },
   "rls": {
@@ -83,5 +106,6 @@
         }
       ]
     }
-  }
+  },
+  "required": []
 }

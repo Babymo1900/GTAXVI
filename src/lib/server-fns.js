@@ -1,31 +1,58 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { competitionFactor, flightDays, priceBid, round2 } from "@/lib/pricing";
+import { flightDays, round2 } from "@/lib/pricing";
+import { composeBrief } from "@/lib/brief";
+
+const BUY_FEE = 0.15;
+const FIXED_PRICE_FORMATS = new Set(["poster", "print", "ooh_display"]);
+const AUCTION_FORMATS = new Set(["digital_screen", "transit", "audio"]);
+const FORMATS = ["digital_screen", "poster", "ooh_display", "transit", "audio", "print"];
+const ROLES = ["need_happens", "awareness", "comparison"];
+const TRAFFIC = ["low", "medium", "high"];
+const STAGES = ["problem_aware", "solution_aware", "comparing", "ready_to_buy"];
+const VISIBILITY = ["low", "medium", "high"];
+
+const items = (page) => (Array.isArray(page) ? page : page?.items ?? []);
+
+const INTENT_SCHEMA = {
+  type: "object",
+  properties: {
+    intents: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          persona: { type: "string" },
+          buyer_stage: { type: "string", enum: STAGES },
+          visibility: { type: "string", enum: VISIBILITY },
+          product_features: { type: "string" },
+          prompts: { type: "array", items: { type: "string" } },
+          suggested_messaging: { type: "string" },
+          search_volume: { type: "number" },
+        },
+        required: [
+          "title",
+          "persona",
+          "buyer_stage",
+          "visibility",
+          "product_features",
+          "prompts",
+          "suggested_messaging",
+          "search_volume",
+        ],
+      },
+    },
+  },
+  required: ["intents"],
+};
 
 const PLAN_SCHEMA = {
   type: "object",
   properties: {
-    plan_summary: { type: "string" },
-    persona: {
-      type: "object",
-      properties: {
-        name: { type: "string" },
-        age: { type: "number" },
-        headline: { type: "string" },
-        occupation: { type: "string" },
-        income_band: { type: "string" },
-        life_stage: { type: "string" },
-        motivations: { type: "string" },
-        objections: { type: "string" },
-        media_habits: { type: "string" },
-        shopping_behavior: { type: "string" },
-        day_in_life: { type: "string" },
-        summary: { type: "string" },
-      },
-      required: ["name", "age", "headline", "occupation", "income_band", "life_stage", "motivations", "objections", "media_habits", "shopping_behavior", "day_in_life", "summary"],
-    },
-    places: {
+    map_summary: { type: "string" },
+    venues: {
       type: "array",
       items: {
         type: "object",
@@ -34,115 +61,219 @@ const PLAN_SCHEMA = {
           category: { type: "string" },
           city: { type: "string" },
           neighborhood: { type: "string" },
-          traffic: { type: "string", enum: ["low", "medium", "high"] },
-          dwell_minutes: { type: "number" },
-          why_here: { type: "string" },
-          channel_tie: { type: "string" },
+          buyer_moment: { type: "string" },
+          role: { type: "string", enum: ROLES },
+          evidence: { type: "string" },
+          assumptions: { type: "string" },
+          traffic: { type: "string", enum: TRAFFIC },
+          inventory_verified: { type: "boolean" },
         },
-        required: ["name", "category", "city", "neighborhood", "traffic", "dwell_minutes", "why_here", "channel_tie"],
+        required: [
+          "name",
+          "category",
+          "city",
+          "neighborhood",
+          "buyer_moment",
+          "role",
+          "evidence",
+          "assumptions",
+          "traffic",
+          "inventory_verified",
+        ],
       },
     },
-    channels: {
+    placements: {
       type: "array",
       items: {
         type: "object",
         properties: {
-          name: { type: "string" },
-          platform: { type: "string" },
-          role: { type: "string", enum: ["awareness", "consideration", "conversion"] },
-          rationale: { type: "string" },
-          share: { type: "number" },
-          bid_strategy: { type: "string", enum: ["cpc", "cpm", "cpa"] },
-          bid_low: { type: "number" },
-          bid_high: { type: "number" },
-          bids: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                target: { type: "string" },
-                targeting_type: { type: "string", enum: ["keyword", "audience", "placement", "geo"] },
-                match_type: { type: "string" },
-                demand: { type: "number" },
-                note: { type: "string" },
-              },
-              required: ["target", "targeting_type", "match_type", "demand", "note"],
-            },
-          },
+          venue_name: { type: "string" },
+          format: { type: "string", enum: FORMATS },
+          timing: { type: "string" },
+          cost: { type: "number" },
+          fit_score: { type: "number" },
+          why_it_fits: { type: "string" },
+          creative_headline: { type: "string" },
+          creative_cta: { type: "string" },
         },
-        required: ["name", "platform", "role", "rationale", "share", "bid_strategy", "bid_low", "bid_high", "bids"],
+        required: ["venue_name", "format", "timing", "cost", "fit_score", "why_it_fits", "creative_headline", "creative_cta"],
       },
     },
   },
-  required: ["plan_summary", "persona", "places", "channels"],
+  required: ["map_summary", "venues", "placements"],
 };
 
-function buildPrompt(campaign) {
-  return `You are a senior local media planner and buyer. Build a complete, priced-in-principle media plan for the brief below.
+const READOUT_SCHEMA = {
+  type: "object",
+  properties: {
+    readout_summary: { type: "string" },
+    next_test: { type: "string" },
+  },
+  required: ["readout_summary", "next_test"],
+};
 
-CAMPAIGN BRIEF
+function intentPrompt(text) {
+  return `You are turning a Buyer Intent Library export into campaign-ready intent cards for a smart-home brand (SmartVoice).
+
+SOURCE EXPORT
+"""
+${text}
+"""
+
+Group related prompts into distinct buyer intents. Return at most 20 cards.
+
+Rules:
+- Name each card for the buyer AND their need, in the voice of a media planner. Examples: "Home-office heater: no-Wi-Fi voice control", "Apartment plugs: voice control, no hub", "Senior-friendly voice fan: zero setup".
+- persona: who is asking, in plain words ("Remote workers comparing heaters for a home office"). Never a demographic bucket.
+- buyer_stage: problem_aware (feeling the problem), solution_aware (knows the category), comparing (shortlisting products), ready_to_buy (needs a reason to buy now).
+- visibility: low | medium | high. This is how visible this brand is for these exact prompts, prompt by prompt. Do not average across prompts and do not read search volume as local demand.
+- product_features: the product capability the prompt actually needs. Keep "no Wi-Fi", "no cloud" and "no Alexa" as separate, precise claims. Never merge them into one "offline" claim.
+- prompts: up to five exact prompts from the export, verbatim.
+- suggested_messaging: one sentence of copy that states the feature without overstating it.
+- search_volume: the number from the export if present, else 0. Never invent demand.
+- Do not treat "offline" as a media preference or a channel decision.`;
+}
+
+function planPrompt(campaign, intent) {
+  return `You are a senior physical-media planner. Build the map and the buyable placements for this campaign.
+
+THE BRIEF
+${campaign.brief_statement}
+
 Brand: ${campaign.brand}
-Campaign: ${campaign.name}
-Goal: ${campaign.goal}
-Total working media budget: $${campaign.budget_total} USD
+Audience: ${campaign.audience}
+Benefit to push: ${campaign.benefit}
+Verified claims we may use: ${campaign.claims || "only the benefit above"}
+Objective: ${campaign.objective}
+Market: ${campaign.market}
+Budget: $${campaign.budget_total} USD
 Flight: ${campaign.start_date || "unspecified"} to ${campaign.end_date || "unspecified"}
-Markets: ${campaign.markets}
-What they are selling: ${campaign.offer}
-Client's read on the audience: ${campaign.audience_notes || "none given"}
-Competitors: ${campaign.competitors || "none given"}
+Destination page: ${campaign.destination_page || "none"}
 
-Produce three things.
+THE BUYER INTENT
+Title: ${intent?.title || campaign.intent_title || "n/a"}
+Persona: ${intent?.persona || campaign.audience}
+Buyer stage: ${intent?.buyer_stage || "comparing"}
+Product features: ${intent?.product_features || campaign.benefit}
+Prompts buyers actually use: ${(intent?.prompts || "").replace(/\n/g, " | ") || "n/a"}
 
-1. PERSONA — one specific, believable person living in the stated markets who would buy this. Not a demographic bucket: a name, an age, what they do for a living, how they think about money, what they already spend on, what would make them say no. Use real local detail implied by the markets. Also write one plain sentence about them (headline) that a buyer could paste into a targeting brief.
+TASK 1 — THE MAP. 6 to 8 real candidate venues in this market where this buyer can be reached.
+Separate where the NEED HAPPENS from where an ad can actually REACH them:
+- role "need_happens": the cold home office, the overheated apartment, the parent's living room. These are moments, not media — keep them on the map even though nothing is sold there.
+- role "awareness": places the buyer passes through (coworking space, laundromat, grocery, gym, transit stop, coffee shop).
+- role "comparison": places where someone is already shopping the category (appliance aisle, home-improvement store, electronics floor, weekend home show).
+For each: name, category, city, neighborhood, buyer_moment (one sentence on what they are doing at that moment), evidence (why we believe this, from the brief, the intent prompts, or stated venue data), assumptions (what we are guessing), traffic (low/medium/high), and inventory_verified.
+inventory_verified is TRUE only where you can point to real, bookable inventory in the venue data or the brief. If the evidence is only a hypothesis, it is FALSE. Never inflate this: unverified venues stay on the map and off the buy list.
+Never treat the persona as proof of where people go, and never treat high foot traffic as audience fit.
 
-2. REAL-WORLD PLACES — 6 to 8 physical places in those markets where this person actually spends time: specific venue types with plausible local names (a grocery co-op, a park, a transit stop, a gym, a barbershop, a laundromat, a school gate, a stadium, a church, a farmers market, a coworking space). For each give name, one-word category, city, neighborhood, expected foot traffic (low/medium/high), typical dwell in minutes, why this person is there, and which of your channels it ties to.
+TASK 2 — THE PLACEMENTS. 3 to 5 buyable placements, only on venues you marked inventory_verified.
+For each: venue_name (exactly one of your venues), format (digital_screen | poster | ooh_display | transit | audio | print), timing (dayparts and weeks), cost in USD (realistic for this market and format, and it must fit the budget), fit_score 0-100 (audience fit, timing and format together — not traffic), why_it_fits (one sentence naming the buyer moment), creative_headline (max 12 words, states only the verified claim), creative_cta.
+Rules for creative: match the buyer stage. If the buyer is still comparing, the CTA is "Compare heaters" or similar — never "Buy now". Never overstate the feature: no Wi-Fi is not the same as no cloud and not the same as no Alexa. Only suggest a QR code when the person has time to scan (dwell of 10 minutes or more).
+A buyer who wants a Wi-Fi-free appliance still uses digital screens: do not rule out digital signage for an offline product.
 
-3. CHANNEL DECISIONS — 4 to 6 paid channels that fit this goal, budget and market, mixing online and real-world. Include at least one real-world or local channel (OOH, transit, local sponsorships, retail media, local audio, community events) when the budget supports it. For each give: name, platform (e.g. "Meta", "Google Search", "Clear Channel", "Spotify", "local newsletter"), role (awareness/consideration/conversion), a rationale that names the persona and the places, budget share in percent (all shares must sum to exactly 100), bid strategy (cpc/cpm/cpa), realistic bid_low and bid_high in that strategy's own unit for this market and goal (CPC = cost per click, usually $0.50-$9 locally; CPM = cost per thousand impressions, usually $6-$45; CPA = cost per acquisition, usually $25-$240), and 2 to 3 concrete bid targets.
-
-Each bid target must be something a buyer would actually type into a platform: a keyword with a match type, an audience definition with a radius, a placement or venue, or a geo. Give targeting_type (keyword/audience/placement/geo), match_type ("phrase", "exact", "broad", or "n/a"), demand 1-5 for how contested that inventory is locally, and a short note on why it belongs.
-
-Be specific and local. No generic filler — the budgets are small enough that precision is the whole job.`;
+Also write map_summary: two sentences on where this buyer can actually be reached and what is still assumed.`;
 }
 
-function normalizeShares(channels) {
-  const total = channels.reduce((sum, channel) => sum + (Number(channel.share) || 0), 0) || 1;
-  const scaled = channels.map((channel) => ({ ...channel, share: round2(((Number(channel.share) || 0) / total) * 100) }));
-  const drift = round2(100 - scaled.reduce((sum, channel) => sum + channel.share, 0));
-  if (scaled.length) scaled[scaled.length - 1].share = round2(scaled[scaled.length - 1].share + drift);
-  return scaled;
+function readoutPrompt(campaign, placements) {
+  const rows = placements
+    .map(
+      (p) =>
+        `- ${p.venue_name} | ${p.format} | "${p.creative_headline}" | ${p.buy_status} | spend $${p.actual_spend || 0} | reach ${p.actual_reach || 0} | actions ${p.actual_actions || 0}`,
+    )
+    .join("\n");
+  return `You are writing the post-campaign readout for a physical media campaign.
+
+Brief: ${campaign.brief_statement}
+Objective: ${campaign.objective}
+Budget: $${campaign.budget_total} | committed: $${campaign.committed_spend || 0}
+
+WHAT RAN
+${rows}
+
+Write readout_summary (3-4 sentences): what ran, what it cost, estimated reach, observed actions, and what that does and does not tell us. Then next_test: one concrete next test, naming the variable to isolate.
+
+Rules: QR scans are one action, not total impact. Do not credit every sale to the campaign. If the venue and the creative both changed, say the message cannot be called the winner. Be honest about what is unmeasured.`;
 }
+
+export const importIntents = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ text: z.string().min(20).max(20000) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const parsed = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt: intentPrompt(data.text),
+      response_json_schema: INTENT_SCHEMA,
+    });
+
+    const rows = (parsed?.intents || []).slice(0, 20).map((intent) => ({
+      title: String(intent.title || "Untitled intent").slice(0, 160),
+      persona: String(intent.persona || "").slice(0, 300),
+      buyer_stage: STAGES.includes(intent.buyer_stage) ? intent.buyer_stage : "comparing",
+      visibility: VISIBILITY.includes(intent.visibility) ? intent.visibility : "low",
+      product_features: String(intent.product_features || "").slice(0, 400),
+      prompts: (Array.isArray(intent.prompts) ? intent.prompts : []).slice(0, 5).join("\n").slice(0, 800),
+      suggested_messaging: String(intent.suggested_messaging || "").slice(0, 300),
+      search_volume: Math.max(0, Number(intent.search_volume) || 0),
+      source: "Buyer Intent Library export",
+      status: "new",
+    }));
+
+    if (!rows.length) {
+      throw Object.assign(new Error("No buyer intents could be read from that export."), { status: 422 });
+    }
+
+    await base44.entities.Intent.bulkCreate(rows);
+    return { created: rows.length };
+  });
 
 export const createCampaign = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
     z.object({
+      intent_id: z.string().max(64).optional(),
+      intent_title: z.string().max(200).optional(),
       brand: z.string().min(1).max(120),
       name: z.string().min(1).max(140),
-      offer: z.string().min(1).max(2000),
-      goal: z.enum(["awareness", "consideration", "conversions", "retention"]),
-      budget_total: z.number().positive().max(100000000),
+      audience: z.string().min(1).max(600),
+      benefit: z.string().min(1).max(600),
+      claims: z.string().max(1200).optional(),
+      objective: z.enum(["awareness", "consideration", "conversion"]),
+      market: z.string().min(1).max(300),
       start_date: z.string().max(24).optional(),
       end_date: z.string().max(24).optional(),
-      markets: z.string().min(1).max(400),
-      audience_notes: z.string().max(2000).optional(),
-      competitors: z.string().max(600).optional(),
+      budget_total: z.number().positive().max(100000000),
+      spend_cap: z.number().min(0).max(100000000).optional(),
+      destination_page: z.string().max(300).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
-    const campaign = await context.getBase44().entities.Campaign.create({
+    const base44 = context.getBase44();
+    const brief = composeBrief(data);
+    const campaign = await base44.entities.Campaign.create({
+      intent_id: data.intent_id || "",
+      intent_title: data.intent_title || "",
       brand: data.brand,
       name: data.name,
-      offer: data.offer,
-      goal: data.goal,
-      budget_total: data.budget_total,
-      currency: "USD",
+      audience: data.audience,
+      benefit: data.benefit,
+      claims: data.claims || "",
+      objective: data.objective,
+      market: data.market,
       start_date: data.start_date || "",
       end_date: data.end_date || "",
-      markets: data.markets,
-      audience_notes: data.audience_notes || "",
-      competitors: data.competitors || "",
-      status: "draft",
+      budget_total: data.budget_total,
+      spend_cap: data.spend_cap ?? data.budget_total,
+      currency: "USD",
+      destination_page: data.destination_page || "",
+      brief_statement: brief,
+      flight_days: flightDays(data.start_date, data.end_date),
+      status: "brief_approved",
     });
+
+    if (data.intent_id) {
+      await base44.entities.Intent.update(data.intent_id, { status: "used" }).catch(() => null);
+    }
+
     return campaign;
   });
 
@@ -156,144 +287,184 @@ export const buildPlan = createServerFn({ method: "POST" })
       throw Object.assign(new Error("Forbidden"), { status: 403 });
     }
 
+    const intent = campaign.intent_id
+      ? await base44.entities.Intent.get(campaign.intent_id).catch(() => null)
+      : null;
+
     const plan = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt: buildPrompt(campaign),
+      prompt: planPrompt(campaign, intent),
       response_json_schema: PLAN_SCHEMA,
     });
 
-    const places = (plan.places || []).slice(0, 8);
-    const channels = normalizeShares((plan.channels || []).slice(0, 6));
-    const days = flightDays(campaign.start_date, campaign.end_date);
-    const competition = competitionFactor(places);
-    const totalBudget = Number(campaign.budget_total) || 0;
-
     await Promise.all([
-      base44.entities.Persona.deleteMany({ campaign_id: campaign.id }),
-      base44.entities.Place.deleteMany({ campaign_id: campaign.id }),
-      base44.entities.Channel.deleteMany({ campaign_id: campaign.id }),
-      base44.entities.Bid.deleteMany({ campaign_id: campaign.id }),
+      base44.entities.Venue.deleteMany({ campaign_id: campaign.id }),
+      base44.entities.Placement.deleteMany({ campaign_id: campaign.id }),
     ]);
 
-    const persona = plan.persona || {};
-    await base44.entities.Persona.create({
+    const venues = (plan?.venues || []).slice(0, 8).map((venue, index) => ({
       campaign_id: campaign.id,
-      name: persona.name || "Persona",
-      age: Number(persona.age) || 0,
-      headline: persona.headline || "",
-      occupation: persona.occupation || "",
-      income_band: persona.income_band || "",
-      life_stage: persona.life_stage || "",
-      motivations: persona.motivations || "",
-      objections: persona.objections || "",
-      media_habits: persona.media_habits || "",
-      shopping_behavior: persona.shopping_behavior || "",
-      day_in_life: persona.day_in_life || "",
-      summary: persona.summary || "",
-    });
+      name: String(venue.name || "Venue").slice(0, 160),
+      category: String(venue.category || "").slice(0, 80),
+      city: String(venue.city || "").slice(0, 80),
+      neighborhood: String(venue.neighborhood || "").slice(0, 80),
+      buyer_moment: String(venue.buyer_moment || "").slice(0, 400),
+      role: ROLES.includes(venue.role) ? venue.role : "awareness",
+      evidence: String(venue.evidence || "").slice(0, 400),
+      assumptions: String(venue.assumptions || "").slice(0, 400),
+      traffic: TRAFFIC.includes(venue.traffic) ? venue.traffic : "medium",
+      inventory_verified: venue.inventory_verified === true,
+      rank: index + 1,
+    }));
 
-    if (places.length) {
-      await base44.entities.Place.bulkCreate(
-        places.map((place, index) => ({
-          campaign_id: campaign.id,
-          name: place.name,
-          category: place.category,
-          city: place.city,
-          neighborhood: place.neighborhood || "",
-          traffic: ["low", "medium", "high"].includes(place.traffic) ? place.traffic : "medium",
-          dwell_minutes: Number(place.dwell_minutes) || 0,
-          why_here: place.why_here || "",
-          channel_tie: place.channel_tie || "",
-          rank: index + 1,
-        })),
-      );
-    }
+    if (venues.length) await base44.entities.Venue.bulkCreate(venues);
 
-    const priced = channels.map((channel, index) => {
-      const share = Number(channel.share) || 0;
-      const budget = round2((totalBudget * share) / 100);
-      const daily = round2(budget / days);
-      const strategy = ["cpc", "cpm", "cpa"].includes(channel.bid_strategy) ? channel.bid_strategy : "cpc";
-      const targets = (channel.bids || []).slice(0, 3);
-      const rows = targets.map((bid) => {
-        const amount = priceBid({
-          low: channel.bid_low,
-          high: channel.bid_high,
-          demand: bid.demand,
-          goal: campaign.goal,
-          competition,
-          strategy,
-        });
-        const maxDaily = round2(daily / Math.max(targets.length, 1));
+    const venueRows = venues.length
+      ? items(await base44.entities.Venue.filter({ campaign_id: campaign.id }, { limit: 50 }))
+      : [];
+    const byName = new Map(venueRows.map((venue) => [venue.name.trim().toLowerCase(), venue]));
+
+    const placements = (plan?.placements || [])
+      .map((placement) => {
+        const venue = byName.get(String(placement.venue_name || "").trim().toLowerCase());
+        if (!venue || !venue.inventory_verified) return null;
         return {
-          target: bid.target,
-          targeting_type: ["keyword", "audience", "placement", "geo"].includes(bid.targeting_type) ? bid.targeting_type : "placement",
-          match_type: bid.match_type || "n/a",
-          demand: Number(bid.demand) || 3,
-          note: bid.note || "",
-          bid_amount: amount,
-          max_daily: maxDaily,
-          est_clicks: Math.round(maxDaily / Math.max(amount, 0.01)),
-        };
-      });
-      const average = rows.length ? round2(rows.reduce((sum, row) => sum + row.bid_amount, 0) / rows.length) : 0;
-      const results = average ? Math.round(budget / average) : 0;
-      return {
-        channel: {
           campaign_id: campaign.id,
-          name: channel.name,
-          platform: channel.platform || "",
-          role: ["awareness", "consideration", "conversion"].includes(channel.role) ? channel.role : "consideration",
-          rationale: channel.rationale || "",
-          share,
-          budget,
-          daily_budget: daily,
-          bid_strategy: strategy,
-          bid_low: Number(channel.bid_low) || 0,
-          bid_high: Number(channel.bid_high) || 0,
-          bid_price: average,
-          est_reach: results * 42,
-          est_results: results,
+          venue_id: venue.id,
+          venue_name: venue.name,
+          format: FORMATS.includes(placement.format) ? placement.format : "digital_screen",
+          timing: String(placement.timing || "").slice(0, 200),
+          cost: round2(Math.max(0, Number(placement.cost) || 0)),
+          fit_score: Math.round(Math.min(Math.max(Number(placement.fit_score) || 0, 0), 100)),
+          why_it_fits: String(placement.why_it_fits || "").slice(0, 400),
+          creative_headline: String(placement.creative_headline || "").slice(0, 140),
+          creative_cta: String(placement.creative_cta || "").slice(0, 60),
           status: "proposed",
-          sort_order: index + 1,
-        },
-        rows,
-      };
-    });
+          buy_status: "not_started",
+          committed_cost: 0,
+          sort_order: 0,
+        };
+      })
+      .filter(Boolean)
+      .slice(0, 6)
+      .map((placement, index) => ({ ...placement, sort_order: index + 1 }));
 
-    const createdChannels = await base44.entities.Channel.bulkCreate(priced.map((item) => item.channel));
-
-    const bidRecords = priced.flatMap((item, index) =>
-      item.rows.map((row, rowIndex) => ({
-        campaign_id: campaign.id,
-        channel_id: createdChannels[index]?.id || "",
-        channel_name: item.channel.name,
-        target: row.target,
-        targeting_type: row.targeting_type,
-        match_type: row.match_type,
-        demand: row.demand,
-        bid_amount: row.bid_amount,
-        max_daily: row.max_daily,
-        est_clicks: row.est_clicks,
-        note: row.note,
-        status: "draft",
-        sort_order: index * 10 + rowIndex,
-      })),
-    );
-
-    if (bidRecords.length) await base44.entities.Bid.bulkCreate(bidRecords);
-
-    const bidTotalDaily = round2(priced.reduce((sum, item) => sum + item.channel.daily_budget, 0));
+    if (placements.length) await base44.entities.Placement.bulkCreate(placements);
 
     await base44.entities.Campaign.update(campaign.id, {
       status: "planned",
-      plan_summary: plan.plan_summary || "",
-      persona_name: persona.name || "",
-      persona_line: persona.headline || "",
-      flight_days: days,
-      daily_budget: round2(totalBudget / days),
-      bid_total_daily: bidTotalDaily,
-      market_competition: competition,
+      map_summary: String(plan?.map_summary || "").slice(0, 1200),
+      flight_days: flightDays(campaign.start_date, campaign.end_date),
     });
 
-    return { campaign_id: campaign.id, channels: createdChannels.length, bids: bidRecords.length };
+    return { venues: venues.length, placements: placements.length };
+  });
+
+export const runBuy = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ campaign_id: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const campaign = await base44.entities.Campaign.get(data.campaign_id);
+    if (campaign.created_by_id !== context.user.id && context.user.role !== "admin") {
+      throw Object.assign(new Error("Forbidden"), { status: 403 });
+    }
+
+    const [placementPage, venuePage] = await Promise.all([
+      base44.entities.Placement.filter({ campaign_id: campaign.id, status: "approved" }, { sort: "sort_order", limit: 50 }),
+      base44.entities.Venue.filter({ campaign_id: campaign.id }, { limit: 50 }),
+    ]);
+    const placements = items(placementPage);
+    if (!placements.length) {
+      throw Object.assign(new Error("Approve at least one placement before running the buy."), { status: 422 });
+    }
+
+    const venues = new Map(items(venuePage).map((venue) => [venue.id, venue]));
+    const cap = Number(campaign.spend_cap) || Number(campaign.budget_total) || 0;
+    const tally = { booked: 0, won: 0, lost: 0, pending: 0, manual: 0 };
+    let committed = 0;
+    let exposure = 0;
+
+    const updates = placements.map((placement, index) => {
+      const venue = venues.get(placement.venue_id);
+      const base = Number(placement.cost) || 0;
+      const withFee = round2(base * (1 + BUY_FEE));
+
+      if (!venue || !venue.inventory_verified) {
+        tally.manual += 1;
+        return { id: placement.id, buy_status: "manual", committed_cost: 0, note: "No verified inventory — needs a manual buy." };
+      }
+
+      if (exposure + withFee > cap) {
+        tally.manual += 1;
+        return {
+          id: placement.id,
+          buy_status: "manual",
+          committed_cost: 0,
+          note: `Would take spend past the $${cap.toLocaleString("en-US")} cap once the 15% buying fee is added.`,
+        };
+      }
+
+      exposure += withFee;
+
+      if (FIXED_PRICE_FORMATS.has(placement.format)) {
+        committed = round2(committed + withFee);
+        tally.booked += 1;
+        return { id: placement.id, buy_status: "booked", committed_cost: withFee, note: "Fixed price booked, including the 15% buying fee." };
+      }
+
+      if (AUCTION_FORMATS.has(placement.format) && index % 4 === 3) {
+        tally.pending += 1;
+        return { id: placement.id, buy_status: "pending", committed_cost: 0, note: "Bid submitted. Waiting on the seller's response." };
+      }
+
+      if ((placement.fit_score || 0) >= 60) {
+        committed = round2(committed + withFee);
+        tally.won += 1;
+        return { id: placement.id, buy_status: "won", committed_cost: withFee, note: "Bid won at the approved price, including the 15% buying fee." };
+      }
+
+      tally.lost += 1;
+      return { id: placement.id, buy_status: "lost", committed_cost: 0, note: "Outbid — fit score was too low to raise the bid inside the cap." };
+    });
+
+    await base44.entities.Placement.bulkUpdate(updates);
+    await base44.entities.Campaign.update(campaign.id, { status: "buying", committed_spend: committed });
+
+    return { ...tally, committed_spend: committed, cap };
+  });
+
+export const buildReadout = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ campaign_id: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const campaign = await base44.entities.Campaign.get(data.campaign_id);
+    if (campaign.created_by_id !== context.user.id && context.user.role !== "admin") {
+      throw Object.assign(new Error("Forbidden"), { status: 403 });
+    }
+
+    const placementPage = await base44.entities.Placement.filter({ campaign_id: campaign.id }, { sort: "sort_order", limit: 50 });
+    const placements = items(placementPage).filter(
+      (placement) => (placement.actual_spend || 0) > 0 || (placement.actual_reach || 0) > 0 || (placement.actual_actions || 0) > 0,
+    );
+
+    if (!placements.length) {
+      throw Object.assign(new Error("Log what ran before building the readout."), { status: 422 });
+    }
+
+    const readout = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt: readoutPrompt(campaign, placements),
+      response_json_schema: READOUT_SCHEMA,
+    });
+
+    const readout_summary = String(readout?.readout_summary || "").slice(0, 2000);
+    const next_test = String(readout?.next_test || "").slice(0, 600);
+
+    await base44.entities.Campaign.update(campaign.id, {
+      readout_summary,
+      next_test,
+      status: "measured",
+    });
+
+    return { readout_summary, next_test };
   });

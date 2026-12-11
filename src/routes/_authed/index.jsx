@@ -1,162 +1,89 @@
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, Loader2, Plus } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import CampaignCard from "@/components/dashboard/CampaignCard";
-import FootprintList from "@/components/dashboard/FootprintList";
+import IntentCard from "@/components/intents/IntentCard";
+import IntentImport from "@/components/intents/IntentImport";
 import StatStrip from "@/components/dashboard/StatStrip";
-import { GOAL_LABEL, money } from "@/lib/pricing";
+import { useIntents } from "@/hooks/useCampaignData";
 
 export const Route = createFileRoute("/_authed/")({
-  head: () => ({ meta: [{ title: "Campaign desk — Ground Truth" }] }),
-  component: CampaignDesk,
+  head: () => ({ meta: [{ title: "Buyer intent library — Ground Truth" }] }),
+  component: IntentLibrary,
 });
 
-function CampaignDesk() {
-  const campaignsQuery = useQuery({
-    queryKey: ["campaigns"],
-    queryFn: async () => {
-      const page = await base44.entities.Campaign.list("-created_date", 50);
-      return Array.isArray(page) ? page : page.items;
-    },
-  });
+function IntentLibrary() {
+  const { data: intents = [], isLoading } = useIntents();
+  const queryClient = useQueryClient();
 
-  const campaigns = campaignsQuery.data || [];
-  const ids = campaigns.map((campaign) => campaign.id);
+  async function remove(intent) {
+    await base44.entities.Intent.delete(intent.id);
+    await queryClient.invalidateQueries({ queryKey: ["intents"] });
+  }
 
-  const channelsQuery = useQuery({
-    queryKey: ["campaign-channels", ids.join(",")],
-    enabled: ids.length > 0,
-    queryFn: () => base44.entities.Channel.filter({ campaign_id: { $in: ids } }),
-  });
-
-  const latestId = campaigns[0]?.id;
-  const placesQuery = useQuery({
-    queryKey: ["dashboard-places", latestId],
-    enabled: Boolean(latestId),
-    queryFn: async () => {
-      const page = await base44.entities.Place.filter({ campaign_id: latestId }, { sort: "rank", limit: 5 });
-      return Array.isArray(page) ? page : page.items;
-    },
-  });
-
-  const channels = Array.isArray(channelsQuery.data) ? channelsQuery.data : [];
-  const places = placesQuery.data || [];
-
-  const byCampaign = {};
-  channels.forEach((channel) => {
-    if (!byCampaign[channel.campaign_id]) byCampaign[channel.campaign_id] = [];
-    byCampaign[channel.campaign_id].push(channel);
-  });
-
-  const budget = campaigns.reduce((sum, campaign) => sum + (campaign.budget_total || 0), 0);
-  const awaiting = campaigns.filter((campaign) => campaign.status === "planned").length;
+  const comparing = intents.filter((intent) => intent.buyer_stage === "comparing").length;
+  const used = intents.filter((intent) => intent.status === "used").length;
+  const prompts = intents.reduce(
+    (total, intent) => total + (intent.prompts || "").split("\n").filter((line) => line.trim()).length,
+    0,
+  );
 
   return (
     <div className="space-y-10">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="label-xs">Campaign desk</p>
-          <h1 className="mt-3 font-display text-[38px] leading-[1.05] tracking-tight sm:text-[46px]">From persona to priced bids</h1>
-          <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-muted-foreground">
-            Drop in a brief and a persona. Ground Truth decides the channels, finds where they are in the real world, and prices every bid before anything goes live.
-          </p>
-        </div>
-        <Link
-          to="/campaigns/new"
-          className="sunset-bleed inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:gap-3"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          New campaign
-        </Link>
+      <header>
+        <p className="label-xs">Stage 01 · Buyer intent</p>
+        <h1 className="mt-3 font-display text-[38px] leading-[1.05] tracking-tight sm:text-[46px]">Import and organize buyer intents</h1>
+        <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-muted-foreground">
+          Turn the library into campaign opportunities named for the buyer and their need. Persona, buyer stage, visibility and product features stay
+          in separate fields.
+        </p>
       </header>
 
       <StatStrip
         items={[
-          { label: "Budget under management", value: money(budget), note: `${campaigns.length} campaign${campaigns.length === 1 ? "" : "s"}` },
-          { label: "Channels priced", value: String(channels.length), note: channels.length ? "across your campaigns" : "build a plan to price" },
-          { label: "Real-world places", value: String(places.length), note: "in the latest market" },
-          { label: "Awaiting approval", value: String(awaiting), note: "bid sheets" },
+          { label: "Intents in library", value: String(intents.length), note: intents.length ? "ready to brief" : "import to begin" },
+          { label: "Comparing buyers", value: String(comparing), note: "shortlisting products" },
+          { label: "Prompts captured", value: String(prompts), note: "verbatim from the export" },
+          { label: "Used in campaigns", value: String(used), note: "already briefed" },
         ]}
       />
 
+      <IntentImport onDone={() => queryClient.invalidateQueries({ queryKey: ["intents"] })} />
+
       <section className="space-y-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-[22px] tracking-tight">Campaigns</h2>
-          {campaignsQuery.isLoading ? (
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-[22px] tracking-tight">Intent cards</h2>
+          {isLoading ? (
             <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" /> Loading
             </span>
           ) : null}
         </div>
 
-        {campaignsQuery.isLoading ? null : campaigns.length ? (
+        {isLoading ? null : intents.length ? (
           <div className="grid gap-4 md:grid-cols-2">
-            {campaigns.map((campaign) => (
-              <CampaignCard
-                key={campaign.id}
-                campaign={{
-                  id: campaign.id,
-                  name: campaign.name,
-                  brand: campaign.brand,
-                  goal: GOAL_LABEL[campaign.goal] || campaign.goal,
-                  status: campaign.status,
-                  persona: campaign.persona_line || campaign.audience_notes || "Persona not built yet.",
-                  geo: (campaign.markets || "")
-                    .split(",")
-                    .map((market) => market.trim())
-                    .filter(Boolean)
-                    .slice(0, 3),
-                  budget: money(campaign.budget_total),
-                  channels: (byCampaign[campaign.id] || []).map((channel) => ({ name: channel.name, share: channel.share })),
-                }}
-              />
+            {intents.map((intent) => (
+              <IntentCard key={intent.id} intent={intent} onDelete={remove} />
             ))}
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-border px-6 py-14 text-center">
-            <p className="font-display text-[24px] tracking-tight">No campaigns yet</p>
-            <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
-              Start with a brief: what you're selling, the budget, and the neighborhoods your people actually live in.
+            <p className="font-display text-[24px] tracking-tight">No intents yet</p>
+            <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted-foreground">
+              Paste the Buyer Intent Library export above, or load the three examples to see how a prompt becomes a campaign opportunity.
             </p>
-            <Link
-              to="/campaigns/new"
-              className="sunset-bleed mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold text-primary-foreground transition-all hover:-translate-y-0.5"
-            >
-              <Plus className="h-3.5 w-3.5" /> Build the first campaign
-            </Link>
           </div>
         )}
       </section>
 
-      <section className={places.length ? "grid gap-4 lg:grid-cols-[1.15fr_0.85fr]" : ""}>
-        {places.length ? (
-          <FootprintList
-            places={places.map((place) => ({
-              name: place.name,
-              category: place.category,
-              city: place.city,
-              traffic: place.traffic,
-              why: place.why_here,
-            }))}
-          />
-        ) : null}
-
-        <div className="neon-dusk relative overflow-hidden rounded-xl border border-border p-6">
-          <div className="board-grain absolute inset-0" aria-hidden="true" />
-          <div className="relative">
-            <p className="label-xs text-foreground/80">Bid engine</p>
-            <p className="mt-4 font-display text-[26px] leading-[0.95]">Every placement gets a number, not a hunch.</p>
-            <p className="mt-3 text-[13px] leading-relaxed text-foreground/70">
-              Bids are built from the channel's local rate, how contested that inventory is, and how crowded your market is — then held until you approve them.
-            </p>
-            <div className="mt-6 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/80">
-              <span>review → approve</span>
-              <ArrowUpRight className="h-3 w-3" />
-            </div>
-          </div>
-        </div>
-      </section>
+      <div className="rounded-xl border border-border bg-card px-5 py-4">
+        <p className="label-xs">Watch-outs for this stage</p>
+        <ul className="mt-2 space-y-1 text-[12px] leading-relaxed text-muted-foreground">
+          <li>“Offline” is a product fact, not a media preference.</li>
+          <li>Visibility is read prompt by prompt — never as an intent average.</li>
+          <li>Search volume is not local demand.</li>
+        </ul>
+      </div>
     </div>
   );
 }

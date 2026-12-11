@@ -11,23 +11,36 @@ export function useCampaign(campaignId) {
   });
 }
 
-export function useCampaignPlan(campaignId) {
+export function usePlan(campaignId) {
   return useQuery({
     queryKey: ["campaign-plan", campaignId],
     enabled: Boolean(campaignId),
     queryFn: async () => {
-      const [personaPage, placesPage, channelsPage, bidsPage] = await Promise.all([
-        base44.entities.Persona.filter({ campaign_id: campaignId }, { limit: 1 }),
-        base44.entities.Place.filter({ campaign_id: campaignId }, { sort: "rank", limit: 50 }),
-        base44.entities.Channel.filter({ campaign_id: campaignId }, { sort: "sort_order", limit: 20 }),
-        base44.entities.Bid.filter({ campaign_id: campaignId }, { sort: "sort_order", limit: 100 }),
+      const [venuePage, placementPage] = await Promise.all([
+        base44.entities.Venue.filter({ campaign_id: campaignId }, { sort: "rank", limit: 50 }),
+        base44.entities.Placement.filter({ campaign_id: campaignId }, { sort: "sort_order", limit: 50 }),
       ]);
-      return {
-        persona: items(personaPage)[0] || null,
-        places: items(placesPage),
-        channels: items(channelsPage),
-        bids: items(bidsPage),
-      };
+      return { venues: items(venuePage), placements: items(placementPage) };
+    },
+  });
+}
+
+export function useIntents() {
+  return useQuery({
+    queryKey: ["intents"],
+    queryFn: async () => {
+      const page = await base44.entities.Intent.list("-created_date", 100);
+      return items(page);
+    },
+  });
+}
+
+export function useCampaigns() {
+  return useQuery({
+    queryKey: ["campaigns"],
+    queryFn: async () => {
+      const page = await base44.entities.Campaign.list("-created_date", 50);
+      return items(page);
     },
   });
 }

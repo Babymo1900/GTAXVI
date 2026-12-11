@@ -2,36 +2,42 @@
   "type": "object",
   "name": "Campaign",
   "properties": {
+    "intent_id": {
+      "type": "string"
+    },
+    "intent_title": {
+      "type": "string"
+    },
     "brand": {
       "type": "string"
     },
     "name": {
       "type": "string"
     },
-    "offer": {
+    "audience": {
       "type": "string"
     },
-    "goal": {
+    "benefit": {
+      "type": "string"
+    },
+    "claims": {
+      "type": "string"
+    },
+    "objective": {
       "type": "string",
       "enum": [
         "awareness",
         "consideration",
-        "conversions",
-        "retention"
+        "conversion"
       ],
       "enumColors": [
         "blue",
         "purple",
-        "green",
-        "yellow"
+        "green"
       ]
     },
-    "budget_total": {
-      "type": "number"
-    },
-    "currency": {
-      "type": "string",
-      "default": "USD"
+    "market": {
+      "type": "string"
     },
     "start_date": {
       "type": "string"
@@ -39,49 +45,56 @@
     "end_date": {
       "type": "string"
     },
-    "markets": {
+    "budget_total": {
+      "type": "number"
+    },
+    "spend_cap": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "destination_page": {
       "type": "string"
     },
-    "audience_notes": {
+    "brief_statement": {
       "type": "string"
     },
-    "competitors": {
+    "map_summary": {
+      "type": "string"
+    },
+    "flight_days": {
+      "type": "number"
+    },
+    "committed_spend": {
+      "type": "number"
+    },
+    "readout_summary": {
+      "type": "string"
+    },
+    "next_test": {
       "type": "string"
     },
     "status": {
       "type": "string",
       "enum": [
         "draft",
+        "brief_approved",
+        "mapped",
         "planned",
-        "approved"
+        "buying",
+        "measured"
       ],
       "enumColors": [
         "gray",
+        "blue",
+        "purple",
         "yellow",
+        "pink",
         "green"
       ],
       "default": "draft"
-    },
-    "plan_summary": {
-      "type": "string"
-    },
-    "persona_name": {
-      "type": "string"
-    },
-    "persona_line": {
-      "type": "string"
-    },
-    "flight_days": {
-      "type": "number"
-    },
-    "daily_budget": {
-      "type": "number"
-    },
-    "bid_total_daily": {
-      "type": "number"
-    },
-    "market_competition": {
-      "type": "number"
     }
   },
   "rls": {
@@ -124,5 +137,6 @@
         }
       ]
     }
-  }
+  },
+  "required": []
 }

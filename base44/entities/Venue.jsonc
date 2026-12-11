@@ -1,6 +1,6 @@
 {
   "type": "object",
-  "name": "Persona",
+  "name": "Venue",
   "properties": {
     "campaign_id": {
       "type": "string"
@@ -8,38 +8,56 @@
     "name": {
       "type": "string"
     },
-    "age": {
+    "category": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "neighborhood": {
+      "type": "string"
+    },
+    "buyer_moment": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "need_happens",
+        "awareness",
+        "comparison"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple"
+      ]
+    },
+    "evidence": {
+      "type": "string"
+    },
+    "assumptions": {
+      "type": "string"
+    },
+    "traffic": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ]
+    },
+    "inventory_verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "rank": {
       "type": "number"
-    },
-    "headline": {
-      "type": "string"
-    },
-    "occupation": {
-      "type": "string"
-    },
-    "income_band": {
-      "type": "string"
-    },
-    "life_stage": {
-      "type": "string"
-    },
-    "motivations": {
-      "type": "string"
-    },
-    "objections": {
-      "type": "string"
-    },
-    "media_habits": {
-      "type": "string"
-    },
-    "shopping_behavior": {
-      "type": "string"
-    },
-    "day_in_life": {
-      "type": "string"
-    },
-    "summary": {
-      "type": "string"
     }
   },
   "rls": {
@@ -82,5 +100,6 @@
         }
       ]
     }
-  }
+  },
+  "required": []
 }
