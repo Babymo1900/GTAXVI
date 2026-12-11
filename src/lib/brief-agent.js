@@ -1,4 +1,6 @@
-// The webhook payload the agent receives: the saved brief plus the markdown pack.
+import { secrets } from "base44:runtime";
+
+// The agent's read of the brief, when the app answers in-app instead of pushing out.
 const AGENT_SCHEMA = {
   type: "object",
   properties: {
@@ -15,6 +17,73 @@ async function readPack(base44, fileUri) {
   const response = await fetch(signed_url);
   if (!response.ok) return "";
   return (await response.text()).slice(0, 12000);
+}
+
+function briefPayload(campaign, pack, sentAt) {
+  return {
+    event: "campaign.brief",
+    sent_at: sentAt,
+    brief: {
+      campaign_id: campaign.id,
+      brand: campaign.brand,
+      name: campaign.name,
+      objective: campaign.objective,
+      market: campaign.market,
+      start_date: campaign.start_date,
+      end_date: campaign.end_date,
+      flight_days: campaign.flight_days,
+      budget_total: campaign.budget_total,
+      spend_cap: campaign.spend_cap,
+      currency: campaign.currency || "USD",
+      destination_page: campaign.destination_page,
+      brief_statement: campaign.brief_statement,
+    },
+    research_pack: {
+      file_name: campaign.brief_file_name || "",
+      content: pack,
+    },
+  };
+}
+
+// Push the brief and the research pack out to the agent's own webhook.
+async function pushToAgent(base44, campaign, pack, url) {
+  const agent_sent_at = new Date().toISOString();
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(briefPayload(campaign, pack, agent_sent_at)),
+  });
+
+  if (!response.ok) {
+    await base44.asServiceRole.entities.Campaign.update(campaign.id, { agent_status: "failed" });
+    throw Object.assign(new Error(`The agent webhook refused the brief (${response.status}).`), { status: 502 });
+  }
+
+  const raw = (await response.text()).slice(0, 4000);
+  let parsed = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = null;
+  }
+
+  const agent_summary = String(
+    parsed?.summary ? [parsed.summary, parsed.audience_read].filter(Boolean).join("\n\n") : raw,
+  ).slice(0, 3000);
+
+  await base44.asServiceRole.entities.Campaign.update(campaign.id, {
+    agent_status: "sent",
+    agent_summary,
+    agent_sent_at,
+  });
+
+  return {
+    agent_status: "sent",
+    agent_summary,
+    risks: (Array.isArray(parsed?.risks) ? parsed.risks : []).slice(0, 4).map(String),
+    agent_sent_at,
+  };
 }
 
 function agentPrompt(campaign, pack) {
@@ -46,6 +115,10 @@ Return:
 
 export async function runBriefAgent(base44, campaign) {
   const pack = await readPack(base44, campaign.brief_file_uri);
+
+  // With AGENT_WEBHOOK_URL set, the brief is pushed to your agent instead of answered here.
+  const url = secrets.get("AGENT_WEBHOOK_URL");
+  if (url) return pushToAgent(base44, campaign, pack, url);
 
   const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: agentPrompt(campaign, pack),
