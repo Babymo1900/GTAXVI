@@ -24,7 +24,7 @@ function NewCampaign() {
         <Link to="/" className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft className="h-3 w-3" /> Intent library
         </Link>
-        <p className="mt-4 label-xs">Stage 02 · The brief</p>
+        <p className="mt-4 label-xs">Stage 01 · The brief</p>
         <h1 className="mt-2 font-display text-[38px] leading-[1.05] tracking-tight">Build the campaign brief</h1>
         <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-muted-foreground">
           Set the market, the flight, the budget and the objective. The intent carries the buyer and the research pack carries the evidence.
