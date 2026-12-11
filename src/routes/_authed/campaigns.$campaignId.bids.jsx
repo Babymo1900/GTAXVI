@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Download, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CampaignHeader from "@/components/campaign/CampaignHeader";
 import BidSheet from "@/components/campaign/BidSheet";
 import Panel from "@/components/Panel";
+import { downloadBidsCsv } from "@/lib/bidExport";
 import { useCampaign, useCampaignPlan } from "@/hooks/useCampaignData";
 
 export const Route = createFileRoute("/_authed/campaigns/$campaignId/bids")({
@@ -64,6 +65,15 @@ function CampaignBids() {
             Every price is built from the channel's local rate, how contested that inventory is, and how crowded your market is. Change any number you disagree with.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => downloadBidsCsv(campaign, bids, plan?.channels || [])}
+          disabled={!bids.length}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-[13px] font-medium text-foreground transition-colors hover:border-foreground/30 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Download className="h-3.5 w-3.5" />
+          Export draft
+        </button>
       </div>
 
       <Panel bodyClassName="px-5 py-5">
@@ -78,9 +88,9 @@ function CampaignBids() {
             <Check className="h-3 w-3" />
           </span>
           <div>
-            <p className="text-[13px] font-medium text-foreground">Bid sheet approved</p>
+            <p className="text-[13px] font-medium text-foreground">Bid sheet approved — draft ready</p>
             <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-              {bids.length} targets are locked at the prices above. Nothing has been sent to an ad platform yet.
+              {bids.length} {bids.length === 1 ? "target is" : "targets are"} locked at the prices above. This stays a draft: no ad platform is connected, so nothing is being spent. Export the sheet and load it into your accounts whenever you connect them.
             </p>
           </div>
         </div>
